@@ -20,7 +20,7 @@ uses
 function DoImportViana1Part(f: integer; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
 
 // Для простого файла замера
-function DoImportViana1(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportViana1(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 
 
 implementation
@@ -32,10 +32,11 @@ uses SysUtils
      , LinkTypes
      , LinkUtil
      , LinkTypesViana, DBox
+     , LinkLang
+     , LazFileUtils
 {$IFDEF NeedImport}
      , DefDB
      , StrConst
-     , LinkLang
 {$ENDIF}
      ;
 
@@ -43,6 +44,9 @@ uses SysUtils
 Type
   PArrBuf   = ^TArrBuf;
   TArrBuf   = array [1..20000000] of smallint;
+
+
+var vMSP: TMeasSigParams; // Структура большая, в стек не ложить
 
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
@@ -53,10 +57,8 @@ var
   status: T_DC_Status ;
 //  StdMeas: T_DBox_Std;
   pStdMeas: P_DBox_Std;
-  vMSP: TMeasSigParams;
   ID : longword;
-//todo  Addr : PtrUInt;
-  Addr : Longword;
+  Addr : pointer;
   bt: T_DBoxType ;
   pSPointU16: pWordArray;
   pSPointS16: PSmallintArray;
@@ -71,9 +73,6 @@ var
 
 label lExit;
 
-
-const Str8521 ='Отметчик №%3.3d в %s от %s';
-      Str8523 ='Замер №%3.3d в %s от %s';
 
 
 function GenerateName(Rec: PBufOneRec):UnicodeString;
@@ -90,8 +89,8 @@ if (Rec^.IsStamper) then Result:=(DelphinStr17)+IntToStr(vMSP.Number)+' '+LinkPr
      DT:=Now;
   end;
 
-    if (Rec^.IsStamper) then Result:=Format(Str8521,[vMSP.Number,TimeToStr(DT),DateToStr(DT)])
-                        else Result:=Format(Str8523,[vMSP.Number,TimeToStr(DT),DateToStr(DT)]);
+    if (Rec^.IsStamper) then Result:=Format(StrViana1t,[vMSP.Number,TimeToStr(DT),DateToStr(DT)])
+                        else Result:=Format(StrViana1,[vMSP.Number,TimeToStr(DT),DateToStr(DT)]);
 {$ENDIF}
 
 end;
@@ -332,7 +331,7 @@ end;
 
 
 // Для простого файла замера
-function DoImportViana1(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportViana1(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
   f: integer;
 begin
@@ -345,12 +344,12 @@ try
      Exit;
   end;
 
-  if not FileExists(FileName) then begin
+  if not FileExistsUTF8(FileName) then begin
      Exit;
   end;
 
-  f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
-  if f<0 then begin
+  f:=Integer(FileOpen(FileName,fmOpenRead or fmShareDenyWrite));
+  if f<=0 then begin
     Exit;
   end;
 
@@ -364,6 +363,7 @@ except
 end;
 
 end;
+
 
 
 

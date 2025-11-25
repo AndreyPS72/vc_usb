@@ -72,7 +72,7 @@ Type P_IncapsulateData =^T_IncapsulateData;
   iSelf       : byte;           // сквозной номер (index) вхождения капсулы в DBox, бывший ID
   NextIncapsulate : longword;  // смещение следующего заголовка, если 0 то это последние данные канала
   InfoOffset  : longword;       // смещение данных заголовка
-  pInfo       : PAnsiChar;            // указатель на текущий заголовок
+  pInfo       : DWord;            // указатель на текущий заголовок
   Caps_ID     : longword;
 end;
 
@@ -81,17 +81,22 @@ const CapsuleID = $C0BAAB0C;
 
 Type P_DBox_Std =^T_DBox_Std;
      T_DBox_Std = record
-  Self_ID         : longword;          // уникальный идентификатор типа DataBoxID
-  DataSize        : longword;         // размер DBox в байтах (при создании в этом поле допустимый размер, при чтении из внешнего носителя весь замер)
-  pData           : PAnsiChar;            // указатель на память замера
-  state           : T_MStd_Status;            // состояние объекта DBox
+          Self_ID         : longword;         // уникальный идентификатор типа DataBoxID
+          DataSize        : longword;         // размер DBox в байтах (при создании в этом поле допустимый размер, при чтении из внешнего носителя весь замер)
+(*
+              pData           : DWord;            // указатель на память замера x32
+              state           : T_MStd_Status;    // состояние объекта DBox
+*)
+          pData           : QWord;            // указатель на память замера x64
 end;
+
+
 
 Type P_CapsuleInfo =^T_CapsuleInfo;
      T_CapsuleInfo = record
-  Caps : P_IncapsulateData;
-  Addr : longword;     // адрес данных капсулы
-  status : T_DC_Status;
+          Caps : P_IncapsulateData;
+          Addr : pointer;     // адрес данных капсулы
+          status : T_DC_Status;
 end;
 
 
@@ -101,15 +106,16 @@ Var CapsInfo : T_CapsuleInfo;
 
 function Set_DBox(                                  // укажем на DataBox
                       var DBox: P_DBox_Std;          // присваиваемый DataBox
-                      BufData: PAnsiChar;       // буфер данных DataBox
+                      BufData: pointer;       // буфер данных DataBox
                       BufSize: longword        // размер
                       ): T_DC_Status;
+(*
 function Create_DBox(                                   // начинаем заполнение структуры замера
                         var DBox: P_DBox_Std;          // создаваемый DataBox
                         TMD : T_DBoxType;             // тип приписываемых данных
                         InfoSize : longword;        // размер заголовка данных в байтах
-                        pDataInfo : PAnsiChar;       // данные заголовка TMD
-                        BufData : PAnsiChar;         // буфер для хранения данных DataBox
+                        pDataInfo : pointer;       // данные заголовка TMD
+                        BufData : pointer;         // буфер для хранения данных DataBox
                         BufSize : longword          // размер отводимый под замер
                         ): T_DC_Status;
 
@@ -117,8 +123,9 @@ function Add_DBInfo(                                    // добавим к д�
                         var DBox: P_DBox_Std;              // модифицируемый DBox
                         TMD : T_DBoxType;             // тип данных
                         InfoSize : longword;        // размер заголовка данных в байтах
-                        pDataInfo : PAnsiChar        // данные заголовка TMD типа измерения
+                        pDataInfo : pointer        // данные заголовка TMD типа измерения
                         ): T_DC_Status ;
+*)
 function Get_DBInfo(                                    // получить данные TMD из DBox
                         var DBox: P_DBox_Std;              // обрабатываемый DBox
                         TMD : T_DBoxType;             // тип данных
@@ -126,10 +133,11 @@ function Get_DBInfo(                                    // получить да
                         var ID_ret : longword;          // возвращаемый ID
                         destBuf : pointer;         // буфер приемник данных
                         maxsize : longword;            // максимальный размер принимаемых данных
-                        var Addr : longword             // возвращает адрес данных на носителе
-                        ) : T_DC_Status ; stdcall;
+                        var Addr : pointer             // возвращает адрес данных на носителе
+                        ) : T_DC_Status ;
+(*
 function Lock_DBox (var DBox: P_DBox_Std) : T_DC_Status ;                  // завершить формирование DBox
-
+*)
 
 function Get_DB_Capsule(                        // получить капсулу TMD из DBox
                               pDBox:P_DBox_Std;// обрабатываемый DBox
@@ -144,27 +152,28 @@ implementation
 
 function Set_DBox(                                  // укажем на DataBox
                       var DBox: P_DBox_Std;          // присваиваемый DataBox
-                      BufData: PAnsiChar;       // буфер данных DataBox
+                      BufData: pointer;       // буфер данных DataBox
                       BufSize: longword        // размер
                       ): T_DC_Status;
 begin
  DBox:=P_DBox_Std(BufData);
- DBox^.state     := MS_NotExist;
+// DBox^.state     := MS_NotExist;
   Result:=DCS_UnRecognized;
   if (DBox^.Self_ID<>DataBoxID) then Exit;
 
   DBox^.DataSize  :=BufSize;
-  DBox^.pData     :=BufData+sizeof(T_DBox_Std);
-  DBox^.state     :=MS_Loaded;
+  DBox^.pData     :=PtrUInt(BufData)+sizeof(T_DBox_Std);
+//  DBox^.state     :=MS_Loaded;
   Result:=DCS_Succsses;
 end;
 
+(*
 function Create_DBox(                                   // начинаем заполнение структуры замера
                         var DBox: P_DBox_Std;          // создаваемый DataBox
                         TMD : T_DBoxType;             // тип приписываемых данных
                         InfoSize : longword;        // размер заголовка данных в байтах
-                        pDataInfo : PAnsiChar;       // данные заголовка TMD
-                        BufData : PAnsiChar;         // буфер для хранения данных DataBox
+                        pDataInfo : pointer;       // данные заголовка TMD
+                        BufData : pointer;         // буфер для хранения данных DataBox
                         BufSize : longword          // размер отводимый под замер
                         ): T_DC_Status;
 var vHeader : T_IncapsulateData;
@@ -172,8 +181,8 @@ begin
  DBox:=P_DBox_Std(BufData);
  DBox^.Self_ID   :=DataBoxID;
  DBox^.DataSize  :=BufSize;
- DBox^.pData     :=@(BufData[sizeof(T_DBox_Std)]);
- DBox^.state     :=MS_Creating;
+ DBox^.pData     :=QWord(BufData) + sizeof(T_DBox_Std);
+// DBox^.state     :=MS_Creating;
 
  Result:=DCS_FewData;
  if (BufSize<InfoSize+sizeof(T_IncapsulateData)) then Exit;
@@ -196,7 +205,7 @@ function Add_DBInfo(                                    // добавим к д�
                         var DBox: P_DBox_Std;              // модифицируемый DBox
                         TMD : T_DBoxType;             // тип данных
                         InfoSize : longword;        // размер заголовка данных в байтах
-                        pDataInfo : PAnsiChar        // данные заголовка TMD типа измерения
+                        pDataInfo : pointer        // данные заголовка TMD типа измерения
                         ): T_DC_Status ;
 var pInfo : P_IncapsulateData;
     vInfo : T_IncapsulateData;
@@ -213,7 +222,7 @@ begin
                       sizeof(T_IncapsulateData)+// размер капсулы для текущего пополнения
                       InfoSize                // размер текущего пополнения
                 ) then Exit;
-  DBox^.state              :=MS_Creating;
+//  DBox^.state              :=MS_Creating;
   // находим место куда будет помещены данные заголовка инкапсуляции
   pInfo^.NextIncapsulate :=pInfo^.InfoOffset+pInfo^.InfoSize;
   // вычисляем заголовок инкапсуляции
@@ -229,19 +238,21 @@ begin
 
   Result:=DCS_Succsses;
 end;
+*)
+
 
 function GetNextCapsule(pDBox : P_DBox_Std;pHeaderPrev:P_IncapsulateData
                                     ) :P_IncapsulateData;       // получить капсулу следующую за pHeaderPrev в pDBox
 begin
   if (pDBox^.Self_ID<>DataBoxID) then Result:=nil
   else
-    if(pHeaderPrev^.NextIncapsulate<>0) then Result:= P_IncapsulateData(@(pDBox^.pData[pHeaderPrev^.NextIncapsulate]))
+    if(pHeaderPrev^.NextIncapsulate<>0) then Result:= P_IncapsulateData(pDBox^.pData + pHeaderPrev^.NextIncapsulate)
     else                                     Result:= pHeaderPrev;
 end;
 
-function CapsuleData(pHeader:P_IncapsulateData):longword; // вернуть адрес данных капсулы pHeader
+function CapsuleData(pHeader:P_IncapsulateData):pointer; // вернуть адрес данных капсулы pHeader
 begin
-  Result:=longword(pHeader)+sizeof(T_IncapsulateData);
+  Result:=pointer(PtrUInt(pHeader)+sizeof(T_IncapsulateData));
 end;
 
 function Get_DBInfo(                                    // получить данные TMD из DBox
@@ -251,11 +262,11 @@ function Get_DBInfo(                                    // получить да
                         var ID_ret : longword;          // возвращаемый ID
                         destBuf : pointer;         // буфер приемник данных
                         maxsize : longword;            // максимальный размер принимаемых данных
-                        var Addr : longword             // возвращает адрес данных на носителе
-                        ) : T_DC_Status ; stdcall;
+                        var Addr : pointer             // возвращает адрес данных на носителе
+                        ) : T_DC_Status ;
 var pHeader : P_IncapsulateData;
     ZeroPos : integer;
-    data : longword;
+    data : pointer;
     label lFind;
 begin
   pHeader:=P_IncapsulateData(DBox^.pData);
@@ -283,7 +294,7 @@ lFind:
   if (pHeader^.InfoSize<=maxsize) then
   begin
     if (destBuf<>nil) then
-      Move(PAnsiChar(data)^,destBuf^, pHeader^.InfoSize);
+      Move(pointer(data)^,destBuf^, pHeader^.InfoSize);
     Result:= DCS_Succsses;
   end
   else Result:= DCS_FewData;
@@ -291,7 +302,7 @@ end;
 
 
 
-
+(*
 function Lock_DBox (var DBox: P_DBox_Std) : T_DC_Status ;                  // завершить формирование DBox
 var pHeader : P_IncapsulateData;
 begin
@@ -300,11 +311,13 @@ begin
   while(pHeader^.NextIncapsulate<>0) do
     pHeader :=P_IncapsulateData(DBox^.pData[pHeader^.NextIncapsulate]);
 
-  DBox^.state     :=MS_Created;
+//  DBox^.state     :=MS_Created;
   DBox^.DataSize  :=pHeader^.InfoOffset+pHeader^.InfoSize;
 
   Result:=DCS_Succsses;
 end;
+*)
+
 
 function Get_DB_Capsule(                        // получить капсулу TMD из DBox
                               pDBox:P_DBox_Std;// обрабатываемый DBox
@@ -321,11 +334,12 @@ begin
   if (pHeader=nil) then
   begin
     CapsInfo.status:=DCS_UnRecognized; // если ошиблись с капсулой
-    Result:= @CapsInfo;  exit;
+    Result:= @CapsInfo;
+    exit;
   end;
 
   CapsInfo.Caps:=pHeader;
-  CapsInfo.Addr:=0;
+  CapsInfo.Addr:=nil;
   ZeroPos:=1;
   while((pHeader^.NextIncapsulate<>0)or(ZeroPos>0)) do
   begin
@@ -333,7 +347,8 @@ begin
     if (pHeader^.Caps_ID<>CapsuleID) then
     begin
       CapsInfo.status:=DCS_ID_Wrong; // если ошиблись с капсулой
-      Result:= @CapsInfo;  exit;
+      Result:= @CapsInfo;
+      exit;
     end;
 
     if (                          // перейти к следующему заголовку
@@ -356,6 +371,11 @@ lFind:
 end;
 
 
+initialization
+Assert(sizeof(T_DBoxType)=4);
+Assert(sizeof(T_IncapsulateData)=28);
+Assert(sizeof(T_DBox_Std)=16);
+//Assert(sizeof(T_CapsuleInfo)=12);
 
 
 end.

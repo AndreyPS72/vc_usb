@@ -1,17 +1,18 @@
 unit Strconst;
 
-{$MODE DelphiUnicode}
-{$CODEPAGE UTF8}
-{$H+}
+{$MODE DelphiUnicode}{$CODEPAGE UTF8}{$H+}
 
 
 interface
 
 resourcestring
 {$IFDEF Angl}
-       {$I phrases.en.inc}
+    {$I phrases.en.inc}
 {$ELSE}
-       {$I phrases.ru.inc}
+    {$I phrases.ru.inc}
+    {$IFDEF Ariadna}
+            {$I ariadna.ru.inc}
+    {$ENDIF}
 {$ENDIF}
 
 

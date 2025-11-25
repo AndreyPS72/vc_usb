@@ -99,7 +99,7 @@ Type PFlow_Buf =^TFlow_Buf;
 //  pSPoint      : pWord;
 
 
-    pArg: pointer;         // пользовательские аргументы
+    pArg: DWord; //pointer;         // пользовательские аргументы
 // union {    unsigned int *pData;  }User;      // место расположения указателя на данные (например, для использования с ДиПам)
 
   Rsv          : array [0..7-1] of Byte;
@@ -354,9 +354,16 @@ end;
 
 
 
-
-
 implementation
+
+
+initialization
+Assert(sizeof(TFlowMode)=1);
+Assert(sizeof(T_VarType)=1);
+Assert(sizeof(TVibChnl)=4);
+Assert(sizeof(TFlow_Buf)=48);
+Assert(sizeof(TStatSigParams)=128);
+Assert(sizeof(TMeasSigParams)=512);
 
 
 end.

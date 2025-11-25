@@ -8,43 +8,70 @@ unit DEFS;
 interface
 uses IniFiles, LCLIntf, LCLType, Forms, Zamhdr;
 
-const IniDir     = 'ini';
-      BaseDir    = 'base';
-      PspDir     = 'psp';
 
-      AtlantIniName = 'main.ini';
-      UserIniName = 'config.ini';
+const BaseDir    = 'base';
+      PspDir     = 'psp';
+      IniDir     = 'config';
+{$IFDEF MethodDiag}
+      RulesDir   = 'rules';
+{$ENDIF}
+
+      ProgramtIniName = 'main.ini';
+      UserIniName = 'user.ini';
       PreobrIniName  = 'transform.ini';
 
-      ZamerFirstSymbol   = 'm';
-      RouteFirstSymbol   = 'r';
+      ZamerFirstSymbol      = 'm';
+      ZamerFirstSymbolUpper = 'M';
 
       // Для старой Delphi7 Win-версии v1..v4
       PlantDirFile_v1 = 'unit_d.inf';
       ObjectDirFile_v1  = 'unit_a.inf';
       PspExt_v1    = '.psp';
       NameExt_v1   = '.nam';
+{$IFDEF NeedImport}
+      RouteFirstSymbol_v1   = 'r';
+{$ENDIF}
+{$IFDEF Diana}
+      RaschetFileName_v1='raschet'; // Diana
+      ProtocolFileName_v1='protokol'; // Diana
+{$ENDIF}
+{$IFDEF MethodDiag}
       MtdExt     = '.mtd';
-      CfgExt     = '.fkf';
-      RazgonVibegExt = '.vib';
+      RulesExt   = '.rul';
+{$ENDIF}
+//      RazgonVibegExt = '.vib';
       LongNotesName = 'lnotes.txt';
-      SensorsIniName = 'sensors.ini';
+
 
       // Для новой Lazarus Unicode-версии v8
       PlantDirFile_v8 = 'plant.infx';
       ObjectDirFile_v8  = 'object.infx';
       PspExt_v8     = '.pspx';
       NameExt_v8    = '.namx';
+{$IFDEF NeedImport}
+      RouteFirstSymbol_v8   = 'routex';
+{$ENDIF}
+{$IFDEF Diana}
+      RaschetFileName_v8='diana_calcx'; // Diana
+      ProtocolFileName_v8='diana_protx'; // Diana
+{$ENDIF}
+
+      EmptyReportTemplate = 'empty';
 
 
-var IniDirName : UnicodeString;
-    BaseDirName : UnicodeString;
-    PspDirName : UnicodeString;
+const ConfigIniDir : UnicodeString = '';
+      BaseDirName : UnicodeString = '';
+      PspDirName : UnicodeString = '';
+      UserIniDir : UnicodeString = '';
+{$IFDEF MethodDiag}
+      RulesDirName : UnicodeString = '';
+{$ENDIF}
+
 
 const MaxNameLength    = 60;
-      MaxShortNameLength = 6;
-      MaxDirNameLength = 60;
-      MaxOneDirNameLength = 12;
+//      MaxShortNameLength = 6;
+//      MaxDirNameLength = 60;
+//      MaxOneDirNameLength = 12;
 
 Type TName       = UnicodeString;
      TShortName  = UnicodeString;
@@ -104,9 +131,8 @@ Type TChangedInfo = { Что изменилось }
 { Что делать с деревом после выполнения Click }
 Type TClickedRet = (crNothing,         { Ничего }
                     crRefreshTree,     { Обновить всё дерево }
-//                    crRefreshObjectsDown,  { Обновить объекты текущий и ниже }
-//                    crRefreshObjectsAll,    { Обновить все объекты }
-                    crRefreshCurrent   { Только текущий }
+                    crRefreshSelectedAndDown,  { Обновить объекты текущий и ниже }
+                    crRefreshSelected   { Только текущий }
                     );
 
 { Тип процедуры для регистрации True - разрегистрировались }
@@ -128,9 +154,9 @@ Type  TOperMask = (omVisible          , { Видно в дереве }
                    omNew              ,
                    omEdit             ,
                    omDelete           ,
-                   omAxsView          , { Может смотреться непосредственно или его Child }
-                   omAxsViewImmediatly, { Может смотреться непосредственно }
-                   omReadDAC          , { Читать замер (для Конфига) }
+//                   omAxsView          , { Может смотреться непосредственно или его Child }
+                   omAxsViewWave      , { Может смотреться непосредственно сигнал}
+//                   omReadDAC          , { Читать замер (для Конфига) }
                    omMarkable         , { Можно пометить }
                    omDiag               { Можно диагностировать }
                   );
@@ -164,7 +190,7 @@ Type TStrTip = (stFull          , { 60 символов }
 const plProgram       = 1;
       plPspFile       = 2;
       plNameSet       = 2;
-      plStantion      = 2;
+      plStation      = 2;
       plCeh           = 3;
       plPodrazd       = 4;
       plUchastok      = 5;
@@ -182,7 +208,6 @@ const plProgram       = 1;
       plNapr          =10;
       plNaprPreobr    =11;
 
-const MaxAvailStantionLevel = plMesto;
 
 
 Type PBufRec =^TBufRec;
@@ -196,7 +221,7 @@ Type PBufRec =^TBufRec;
         X0       : double; { начальное значение по Х.}
         XN       : double; { конечное значение по Х.}
         dX       : double; { шаг по X.}
-        Option   : longword; { 1-синхронный сигнал}
+        Option   : byte; { 1-синхронный сигнал}
         AllX     : longint; { Количество отсчетов }
         Power    : double;
         Obor     : double; { Оборотная частота в Гц }
@@ -210,7 +235,7 @@ Type  TGroupInfo = class
      Prog:Integer;
 end;
 
-const MaxTechParam = 50;
+const MaxTechParam = 21; // 3 частоты вала + 14 температур подшипников + 4 запасных //50;
 Type PTechParamStrings = ^TTechParamStrings;
      TTechParamStrings = record
        Params: array [1..MaxTechParam] of UnicodeString;
@@ -306,11 +331,97 @@ var PreobrTable    : TPreobrTable;
     CanPreobrType  : TCanPreobrType;
     CanPreobrEdIzm : TCanPreobrEdIzm;
 
+
+
+const MaxPreobr = 10; { Число возможных шагов при преобразовании }
+
+
+const BandTypeNonStandard = 0;
+      BandType1 = 1; // 1 octave
+      BandType2 = 2; // 1/2 octave
+      BandType3 = 3; // 1/3 octave
+const MaxPowerBand = 50; {Максимальное число полос доступных пользователю}
+
+         { Хранит шаги преобразования }
+Type TPreobr = record
+// пока не используется        NonStandardPreobr: boolean;
+        fType        : longint;
+        fEdIzm       : longint;
+
+        SourceType   ,
+        SourceEdIzm  : longint;
+
+        case longint of // fType
+
+        ztSpectrFurie: (
+            { Для спектра по Фурье }
+            BeginTime    ,
+            EndTime      ,
+            BeginFreq    ,
+            EndFreq      ,
+            StepFreq     : double;
+        );
+
+        ztSpectrOgib: (
+            { Для спектра огибающей }
+            AutoSearchEnv : boolean;
+            BandTypeEnv   : integer; // BandTypeNonStandard..BandType3
+            MinFreqEnv    : double;
+            MaxFreqEnv    : double;
+        );
+
+        ztPowerBand: (
+            { Для мощности в полосе }
+            PowerBandType : integer; // BandTypeNonStandard..BandType3
+
+            CountFreq     : integer; { число введенных полос для нестандартных }
+            ArrayFreq     : array [0..MaxPowerBand-1,0..1] of double;
+        );
+(*
+        // Пока не используется
+        ztOther: (
+            NonStdPreobr : array [1..MaxPreobr] of record
+                             Tip   : longint;
+                             Param : longint;
+            end;
+        );
+*)
+end;
+
+const prIllegal          = 0; { Нельзя преобразовать }
+      prNone             = 1; { Ничего не делать }
+      prIntegral         = 2; { Интегрирование }
+      prDifferencial     = 3; { Дифференцирование }
+      prFFT              = 4; { БПФ }
+      prGarmon           = 5; { Выделение гармоник  }
+
+         { Дополнительные :O }
+      prDigitFFT         = 6; { Цифровое БПФ }
+      prDigitFiltr       = 7; { Цифровая фильтрация }
+      prPostSost         = 8; { - Постоянную соcтавляющую }
+      prUsredn           = 9; { Усреднение +-5 }
+      prViravn           =10; { Выравнивание +-1000 }
+
+         { Дополнительные к стандартным }
+      prSpectrFurie      =11; { Спектр по Фурье }
+      prEnvelope         =12; { Сигнал Огибающей }
+      prPowerBand        =13; { Мощность в полосе }
+
+const MARKER_PERIODS_CALC=20;            // Не более 20 периодов оборотки в расчётах отметчика и гармоник по Гёрцелю
+
+
+
+
+
        { Проверяет - есть ли уже такой путь и наименование }
 Type TUniceResult = ( urUnice,      { Уникальный }
                       urPathExist,  { Такой путь уже есть }
                       urNameExist   { Такое наименование уже есть }
                     );
+
+{ Для паспортов }
+const poNotAllowEdit   = 1; { 1 - нельзя редактировать }
+      poFreeFormat     = 2; { 2 - свободный формат (можно подключать .nam) }
 
 {--------------------- Описание настроек на программу -----------------------}
 
@@ -339,29 +450,29 @@ const ptNone    = 0;
 
 Type PProgramSetupInfo =^TProgramSetupInfo;
      TProgramSetupInfo = array [TProgramType] of record
-       ProgramName     : TName;       { Полное имя программы }
-       ProgramIni      : TDirName;    { IniFile }
-       ProgramSection  : UnicodeString;  { Section in Main.Ini }
-(*       ReadFunction    : integer;      { Маски - поддерживает ли
-                                         чтение, балансировку, выбег, центровку. }
-       ExternalProgPif ,               { Внешняя прога }
-       ExternalProgParam : UnicodeString;
-*)
+       ProgramName     : UnicodeString; // Полное имя программы
+       ProgramIni      : UnicodeString; // IniFile
+       ProgramSection  : UnicodeString; // Section программы в различных Ini
 end;
 
-const MaxZamInt = 15000;
+
+const MaxZamInt = 15000; // Коэф для преобразования отсчётов замера Double -> Int
 
 const MaxPointsWave     = 64*1024*1024;
       MaxPointsSpectrum = 64*1024*400;
 
 
-// Описание агрегата
 
+
+// Описание агрегата
 const MaxPoint  = 14;              // до 14 точек = 1..14
       MaxAxe    = 3;               // 3 оси = В-П-О = 1-2-3
       MaxOrder  = MaxPoint*MaxAxe; // Теоретически возможное число сигналов в замере для всех программ = 42
       MaxMech   = 6;               // до 6 механизмов на агрегате
-      MaxTechParamPsp = 14;        // Количество строк технологических параметров в паспорте
+      MaxShaft  = 3;                // Максимальное количество разнооборотных валов
+
+
+
 
 
 {----------------------------------------------------------------------}
@@ -369,13 +480,6 @@ const MaxPoint  = 14;              // до 14 точек = 1..14
 
 
 { Наименования Level-ов с падежами и маленькой первой буквой }
-{
-const ulStantion = 1;
-      ulCeh      = 2;
-      ulPodrazd  = 3;
-      ulAgregat  = 4;
-Type TUpperLevel = ulStantion..ulAgregat;
-}
 Type TPadej = (pdImen,pdRod,pdDat,pdVin,pdTvor,pdPredl,chMnoj); // 6 падежей ед.числа + твор множ. числа
 Type TFirstSymbol = (fsUpper,fsLover);
 
@@ -398,10 +502,8 @@ const UserIniFile : TMemIniFile = nil; { Ini для сохранения нас�
 var ProgramSetupInfo : TProgramSetupInfo;
 
 
-const MaxStantionLevels : array [0..MaxProgram] of integer =
-      (plStantion,plStantion,plStantion,plStantion,plStantion,plStantion,plStantion,plStantion,
-       plStantion,plStantion,plStantion,plStantion,plStantion,plStantion,plStantion,plStantion,
-       plStantion,plStantion,plStantion,plStantion,plStantion);
+const MaxAvailStantionLevel = plMesto; // До 5 уровней-станций
+const MaxStationLevel: integer = plStation; // Макс уровень-станций для тек программы
 
 {----------------------------------------------------------------------}
 
@@ -423,6 +525,15 @@ const ppGrid      = $0001; { Сетку }
       ppLongNotes = $0020; { LongNotes }
 
 
+
+
+type PReal64ArrayZeroBased = ^TReal64ArrayZeroBased;
+     TReal64ArrayZeroBased = array [0..MaxPointsWave-1] of double;
+type PReal64ArrayOneBased = ^TReal64ArrayOneBased;
+     TReal64ArrayOneBased = array [1..MaxPointsWave] of double;
+
+
+
 const MetricSystem: boolean = True;
 
 const CalibrationMode: boolean = False;
@@ -434,10 +545,26 @@ const NewMeasurementsFirst: boolean = True;
 
 
 
+Const CountNorms=13;
+Const RMSNorms: array [0..CountNorms-1] of double = //(0.7, 1.1, 1.8, 2.8, 4.5, 7.1, 11.2, 18.0, 28.0, 45.0);
+          (0.18, 0.28, 0.45, 0.71, 1.12, 1.80, 2.80, 4.50, 7.10, 11.2, 18.0, 28.0, 45.0);
+
+// Тип подшипника
+Type TBearingType = (btRolling, btSliding);
+
+
 implementation
 
 
-end.
 
+initialization
+// Критически важные константы. Их менять нельзя
+Assert(MaxPoint = 14);
+Assert(MaxAxe   = 3);
+Assert(MaxOrder = 42);
+Assert(MaxMech  = 6);
+Assert(MaxShaft = 3);
+
+end.
 
 

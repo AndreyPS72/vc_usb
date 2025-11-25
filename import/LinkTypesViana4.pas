@@ -106,7 +106,7 @@ Type PStatSigParams_Viana4 =^TStatSigParams_Viana4;
   Time_discretization : single;                       // (dS)
   Freq_discretization : single;                       // (dH)
   Reserv: array[0..200-1] of byte;
-end;   // статичекие, постоянные переменные в течении измерения
+end;   // статические, постоянные переменные в течении измерения
 
 Type PMeasSigParams_Viana4 =^TMeasSigParams_Viana4;
      TMeasSigParams_Viana4 = record
@@ -130,6 +130,15 @@ end;   // описание условий измерения
 
 implementation
 
+
+initialization
+Assert(sizeof(TVibChnl)=1);
+Assert(sizeof(TFlow_Buf_Viana4)=44);
+Assert(sizeof(TChMasName_Viana4)=40);
+Assert(sizeof(TCalcMeasValue)=12);
+Assert(sizeof(TCalcMarkValue)=8);
+Assert(sizeof(TStatSigParams_Viana4)=696);
+Assert(sizeof(TMeasSigParams_Viana4)=3208);
 
 end.
 

@@ -16,15 +16,10 @@ function CheckCRC(var Buf; Len : TInt2; var aCRC : TCRC): boolean;
 
 
 function CreateNewDir(Dir:UnicodeString):boolean;
-function NormalNameIni(NameIni:UnicodeString): UnicodeString;
-procedure NormalNameIni_C(NameIni:PAnsiChar);
-procedure NormalFilePath(NameIni, path: PAnsiChar);
-function FileExistsPChar(const szPath: PAnsiChar): boolean;
-
 
 function GetNamePribor(pribor:integer):UnicodeString;
 
-function ErrorToStr(res:integer):UnicodeString;
+function LinkErrorToStr(res: TLinkResult):UnicodeString;
 
 // -1 - Date1<Date2
 // 0 - Date1=Date2
@@ -37,6 +32,9 @@ function TimeMegaToStr(Date:TDateTimeMega):UnicodeString;
 //перевод тип данных прибора в строку
 function TypesToStr(Pribor : Tint4; Types:byte):UnicodeString;
 function ArrayToStr(buf: PByte):UnicodeString;
+// Строка с наименованием замера
+function GetLinkListRecStr(const Pribor: TWord4; const ListRec: PLinkListRec):UnicodeString;
+function GetIDFromList(const Lst: PLinkListRec): TID;
 
 
 function StrInt2(const Num:integer; Col:byte ):UnicodeString;
@@ -183,6 +181,7 @@ begin
                                   end;
 end;
 
+
 function ArrayToStr(buf: PByte):UnicodeString;
 var
   s : AnsiString;
@@ -192,7 +191,7 @@ begin
 end;
 
 
-function ErrorToStr(res:integer):UnicodeString;
+function LinkErrorToStr(res: TLinkResult): UnicodeString;
 begin
   case res of
     ErrorUnknown            (*  0*):  result:=ErrorInternalStr;
@@ -233,11 +232,13 @@ begin
     ErrorFunctionReading    (*-80*):  result:=ErrorFunctionReadingStr;
     ErrorDataAlreadyReading (*-81*):  result:=ErrorDataAlreadyReadingStr;
     ErrorInitDriverLPT      (*-82*):  result:=ErrorInitDriverLPTStr;
-    ErrorInitDriverUSB      (*-83*):  result:=ErrorInitDriverUSBStr;
+    ErrorFindDeviceUSB      (*-83*):  result:=ErrorFindDeviceUSBStr;
     ErrorInitAddrLPT        (*-84*):  result:=ErrorInitAddrLPTStr;
+    ErrorNoLibUSB           (*-85*):  result:=ErrorNoLibUSBStr;
+    ErrorIncorrectLibUSBVersion (*-86*):  result:=ErrorIncorrectLibUSBVersionStr;
 
     ErrorCreateClass        (*-200*): result:=ErrorCreateClassStr;
-    ErrorClassAlreadyExist  (*-201*): result:=ErrorClassAlreadyExistStr;
+    LinkClassAlreadyExist   (*   2*): result:=LinkClassAlreadyExistStr;
     ErrorReadRouteFunction  (*-202*): result:=ErrorReadRouteFunctionStr;
     ErrorTransRouteFunction (*-203*): result:=ErrorTransRouteFunctionStr;
 
@@ -308,39 +309,6 @@ begin
   end;
 end;
 
-
-
-function NormalNameIni(NameIni:UnicodeString): UnicodeString;
-begin
-  if NameIni='' then begin
-    NameIni:=IncludeTrailingPathDelimiter(ExtractFileDir(ParamStr(0)))+LinkNameIniFile;
-  end;
-  Result:=NameIni;
-end;
-
-
-procedure NormalNameIni_C(NameIni:PAnsiChar);
-begin
-  if StrLen(NameIni)=0 then begin
-     StrPCopy(NameIni,IncludeTrailingPathDelimiter(ExtractFileDir(ParamStr(0)))+LinkNameIniFile);
-  end;
-end;
-
-
-procedure NormalFilePath(NameIni, path: PAnsiChar);
-var s:UnicodeString;
-begin
-s:=StrPas(NameIni);
-s:=ExtractFilePath(s);
-StrPCopy(path,s);
-end;
-
-
-
-function FileExistsPChar(const szPath: PAnsiChar): boolean;
-begin
-Result:= FileExists(AnsiString(szPath));
-end;
 
 
 
@@ -575,6 +543,110 @@ until (Now - FirstTickCount >= MSecs);
 end;
 
 
+
+
+
+
+
+function GetIDFromList(const Lst: PLinkListRec): TID;
+begin
+// ID_High==0xFF или 0x00 - не используем
+if (Lst^.ID_High<>$FF)  then Result:=(TID(Lst^.ID_High) SHL 16) OR TID(Lst^.ID_Low)
+                        else Result:=TID(Lst^.ID_Low);
+
+end;
+
+
+
+
+
+
+// Строка с наименованием замера
+function GetLinkListRecStr(const Pribor: TWord4; const ListRec : PLinkListRec):UnicodeString;
+
+   function AddNote():UnicodeString;
+   begin
+     result:='';
+     if ListRec^.Note[1]<>AnsiChar(0) then begin
+       result:=' "'+ArrayToStr(@ListRec^.Note)+'"';
+     end;
+   end;
+
+   function AddNumer():UnicodeString;
+   begin
+{$IFDEF Angl}
+     if ListRec^.Numer>0 then result:=' #'+StrInt2(ListRec^.Numer,3)
+        else if ListRec^.ID_Low>0 then result:=' #'+StrInt2(GetIDFromList(ListRec^),3)
+{$ELSE}
+     if ListRec^.Numer>0 then result:=' №'+StrInt2(ListRec^.Numer,3)
+        else if ListRec^.ID_Low>0 then result:=' №'+StrInt2(GetIDFromList(ListRec),3)
+{$ENDIF}
+        else result:='';
+   end;
+
+   function AddDateTime():UnicodeString;
+   begin
+     result:=', '+DateAtStr+' '+DateMegaToStr(ListRec^.DateTime)+', '+TimeInStr+' '+TimeMegaToStr(ListRec^.DateTime);
+   end;
+
+   function AddID():UnicodeString;
+   begin
+     result:=', ID='+StrInt2(GetIDFromList(ListRec),4);
+   end;
+
+
+begin
+
+result:='';
+try
+  case ListRec^.Types of
+
+    equFatTypeRoot,
+    equFatTypeDir,
+    equFatTypeAgregat : begin
+      result:=ArrayToStr(@ListRec^.Note);
+    end;
+
+    equFatTypeRoute : begin
+      result:=TypesToStr(Pribor, ListRec^.Types)+' "'+ArrayToStr(@ListRec^.Note)+'"'+AddDateTime();
+    end;
+
+    equFatTypeStat : begin
+      result:=TypesToStr(Pribor,ListRec^.Types)+AddDateTime();
+    end;
+
+    equFatTypeConfig : begin
+      result:=TypesToStr(Pribor,ListRec^.Types)+AddNote()+AddNumer()+AddDateTime();
+    end;
+
+    equFatTypeDsp : begin
+      result:=TypesToStr(Pribor,ListRec^.Types)+AddNote()+AddNumer()+AddDateTime();
+    end;
+    equFatTypeImage : begin
+      result:=TypesToStr(Pribor,ListRec^.Types)+AddNote()+AddNumer()+AddDateTime();
+    end;
+
+    equFatTypeW : begin
+      result:=TypesToStr(Pribor,ListRec^.Types)+AddNote()+AddNumer()+AddDateTime();
+    end;
+    equFatTypeI : begin
+      result:=TypesToStr(Pribor,ListRec^.Types)+AddNote()+AddNumer()+AddDateTime();
+    end;
+    equFatTypeMPT: begin
+      result:=TypesToStr(Pribor,ListRec^.Types)+AddNote()+AddNumer()+AddDateTime();
+    end;
+    equFatTypeAcoustic : begin
+       result:=TypesToStr(Pribor,ListRec^.Types)+AddNote()+AddDateTime();
+    end;
+
+  else
+    result:=TypesToStr(Pribor,ListRec^.Types)+AddNumer()+AddDateTime();
+  end;
+
+except
+end;
+
+end;
 
 
 

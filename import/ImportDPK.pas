@@ -10,7 +10,7 @@ uses
 
 
 // Для простого файла замера
-function DoImportDPK(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportDPK(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 
 
 
@@ -23,6 +23,8 @@ uses SysUtils
      , ImportDefs
      , LinkTypes
      , LinkUtil
+     , LinkLang
+     , LazFileUtils
 {$IFDEF NeedImport}
      , DefDB
 {$ENDIF}
@@ -134,15 +136,13 @@ function DoImportDPKPart(f: integer; Offset, Len : longword; Name: UnicodeString
 var Data : T_DPK_Data;
     Hdr: T_DPK_AtlantHdr;
 
-const Str8522 ='Замер №%3.3d в %s от %s';
-
 
 function GenerateName(Rec: PBufOneRec):UnicodeString;
 var DT: TDateTime;
 begin
 
 {$IFDEF NeedImport}
-   Result:=Format((str8522),[Hdr.Num,GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)]);
+   Result:=Format(strDPK,[Hdr.Num,GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)]);
 {$ELSE}
   try
      DT:=EncodeDate(Rec^.ZDate[2],Rec^.ZDate[1],Rec^.ZDate[0])+EncodeTime(Rec^.ZTime[0],Rec^.ZTime[1],Rec^.ZTime[2],0);
@@ -150,7 +150,7 @@ begin
      DT:=Now;
   end;
 
-  Result:=Format(Str8522,[Hdr.Num,TimeToStr(DT),DateToStr(DT)]);
+  Result:=Format(strDPK,[Hdr.Num,TimeToStr(DT),DateToStr(DT)]);
 {$ENDIF}
 
 
@@ -167,6 +167,7 @@ var
   DT   : TDateTime;
   MSec : word;
   IsLift: boolean;
+  last_val: TReal64;
 
 
 begin
@@ -245,19 +246,22 @@ try
   AllocRec(Rec);
 
   if Rec^.Tip=ztSignal then begin
+     last_val:=0.0;
      i:=1;
      for k:=0 to Data.Header.AdcCount-1 do begin
          if (IsLift) and
             (Data.AdcBuf[k] > 32768) then begin
                countNoisy := (Data.AdcBuf[k] - 32768);
                for j:=1 to countNoisy do begin
-                   Rec^.Vals^[i]:=0;
+                   Rec^.Vals^[i]:=last_val;
                    inc(i);
                end;
          end else begin
-            Rec^.Vals^[i]:=(Integer((Data.AdcBuf[k]) - Integer(Data.Header.MiddleLine)) * Data.Header.Coef);
+            last_val:=(Integer((Data.AdcBuf[k]) - Integer(Data.Header.MiddleLine)) * Data.Header.Coef);
+            Rec^.Vals^[i]:=last_val;
             if abs(Rec^.Vals^[i])>Rec^.Ampl then
                Rec^.Ampl:=abs(Rec^.Vals^[i]);
+
             inc(i);
          end;
      end;
@@ -311,7 +315,7 @@ end;
 
 
 
-function DoImportDPK(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportDPK(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
   f: integer;
 begin
@@ -321,10 +325,10 @@ begin
 try
   if not Assigned(SrcList) then Exit;
 
-  if not FileExists(FileName) then Exit;
+  if not FileExistsUTF8(FileName) then Exit;
 
-  f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
-  if f<0 then
+  f:=Integer(FileOpen(FileName,fmOpenRead or fmShareDenyWrite));
+  if f<=0 then
     Exit;
 
   Result:=DoImportDPKPart(F, 0, 0, '', SrcList);

@@ -16,8 +16,9 @@ type
   { TFormRosAtomImport }
 
   TFormRosAtomImport = class(TForm)
+      ButtonDownloadToDir: TButton;
     ButtonStop: TButton;
-    ButtonDownloadMeasurements: TButton;
+    ButtonMeasurementsToClipboard: TButton;
     ButtonClose: TButton;
     ButtonDeviceInfo: TButton;
     ButtonGetList: TButton;
@@ -28,12 +29,18 @@ type
     RadioGroupPort: TRadioGroup;
     procedure ButtonCloseClick(Sender: TObject);
     procedure ButtonDeviceInfoClick(Sender: TObject);
+    procedure ButtonDownloadToDirClick(Sender: TObject);
     procedure ButtonGetListClick(Sender: TObject);
-    procedure ButtonDownloadMeasurementsClick(Sender: TObject);
+    procedure ButtonMeasurementsToClipboardClick(Sender: TObject);
     procedure ButtonStopClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure IniPropStorage1RestoreProperties(Sender: TObject);
     procedure RadioButtonUSBChange(Sender: TObject);
+
+  public
+    ListReaded: boolean;
+
   private
     procedure ClearListObjects();
 
@@ -41,10 +48,21 @@ type
 
     function TestPribor(): boolean;
     function GetMeasurementsList(): boolean;
-    procedure AddMeasurementToClipboard(aTitle: string; pntr: PLinkList);
+    procedure AddMeasurementToClipboard(aTitle: string; pntr: PLinkListRec);
     function AddFromFile(aTitle: string; aFilePath: string): boolean;
     // Вычислить данные и вернуть строку
     function GetDataString(Rec: PBufOneRec): string;
+
+  private
+    // Механизм сохранения Flash в файл и загрузки его из файла
+    SaveFlashToFile: Boolean;
+    FlashDirName: UnicodeString;
+    FlashFilePos: LongWord;
+    FlashFileID: LongWord;
+    function FlashFileName(): UnicodeString;
+    procedure TrySaveFlashToFile(var Buf; BufSize: LongWord);
+    procedure TryAppendFlashToFile(var Buf; BufSize: LongWord);
+    procedure SaveMeasurementToFile(pntr: PLinkListRec);
 
   public
 
@@ -57,6 +75,7 @@ implementation
 uses LinkParamsDefs
     , LinkPortClass
     , LinkTestPort
+    , LazFileUtils
     , LConvEncoding
     , Clipbrd
     , ImportViana2
@@ -168,7 +187,6 @@ function TFormRosAtomImport.TestPribor(): boolean;
 begin
 
   Result := (SendCommandRepeat(cmdTestPribor, 0, 0, 0, 0, @Info, szTInfoPriborFull) = LinkResultOk);
-
 end;
 
 
@@ -193,14 +211,13 @@ end;
 
 
 
-function ListFirstFrame(Frame:TLinkFrame):Longint; stdcall;
+function ListFirstFrame(Frame:TLinkFrame):Longint;
 begin
     result:=ErrorUnknown;
 try
     begin
-        FormRosAtomImport.pbBar.Min:=0;
-        FormRosAtomImport.pbBar.Max:=Frame.Count;
         FormRosAtomImport.pbBar.Position:=0;
+        FormRosAtomImport.pbBar.Max:=Frame.Count;
     end;
 
     Application.ProcessMessages;
@@ -208,8 +225,11 @@ try
     if ((Frame.Count = 0) or
     	(Frame.Length = 0)) then
         result := ErrorUnknown
-    else
+    else begin
     	result := LinkResultOk;
+        FormRosAtomImport.FlashFileID:= 0;
+    	FormRosAtomImport.TrySaveFlashToFile(Frame, szTLinkFrame);
+    end;
 
 except
 end;
@@ -231,7 +251,7 @@ end;
 
 end;
 
-function GetIDFromList(pntr: PLinkList): TID;
+function GetIDFromList(pntr: PLinkListRec): TID;
 begin
 // ID_High==0xFF или 0x00 - не используем
 if (pntr^.ID_High<>$FF) then Result:=(TID(pntr^.ID_High) SHL 16) OR TID(pntr^.ID_Low)
@@ -240,14 +260,14 @@ if (pntr^.ID_High<>$FF) then Result:=(TID(pntr^.ID_High) SHL 16) OR TID(pntr^.ID
 end;
 
 
-function GetNoteFromList(pntr: PLinkList): string;
+function GetNoteFromList(pntr: PLinkListRec): string;
 begin
 Result:= CP1251ToUTF8(AnsiString(PAnsiChar(@pntr^.Note)));
 end;
 
 
 
-function LinkListToStr(pntr: PLinkList): string;
+function LinkListToStr(pntr: PLinkListRec): string;
 begin
 
 if pntr^.Types = equFatTypeDir then Result:= GetNoteFromList(pntr)// + ' #' + IntToStr(GetIDFromList(pntr))
@@ -259,9 +279,9 @@ end;
 
 
 
-procedure AddItemToList(pntr: PLinkList);
+procedure AddItemToList(pntr: PLinkListRec);
 var i: integer;
-    pntrParent: PLinkList;
+    pntrParent: PLinkListRec;
 begin
 if pntr^.UpLevel <= 0 then begin
     // Parent==0 -> Просто добавить
@@ -270,7 +290,7 @@ end else begin
     // Найти уже добавленного Parent и добавить к нему
     for i := 0 to FormRosAtomImport.LogText.Items.Count-1 do
         if FormRosAtomImport.LogText.Items.Objects[i] <> nil then begin
-           pntrParent:=PLinkList(FormRosAtomImport.LogText.Items.Objects[i]);
+           pntrParent:=PLinkListRec(FormRosAtomImport.LogText.Items.Objects[i]);
            if GetIDFromList(pntrParent) = pntr^.UpLevel then begin
               FormRosAtomImport.LogText.Items.InsertObject(i+1, LinkListToStr(pntr), TObject(pntr));
               Exit;
@@ -285,11 +305,14 @@ end;
 
 
 
-function ListReadingFrame(Buf: pointer; BufLen: Longword; FrameNumber: Longint): Longint; stdcall;
+function ListReadingFrame(Buf: pointer; BufLen: Longword; FrameNumber: Longint): Longint;
 var
-  pntr: PLinkList;
+  pntr: PLinkListRec;
 begin
   result:=ErrorUnknown;
+
+  FormRosAtomImport.FlashFileID:=0;
+  FormRosAtomImport.TryAppendFlashToFile(buf^, sizeof(TFrameList));
 
 try
     if GetIDFromList(@PFrameList(buf)^.List) = 0 then
@@ -300,13 +323,15 @@ try
        SizeOf(PFrameList(buf)^.Numer)-
        SizeOf(PFrameList(buf)^.CRC);
 *)
-    pntr := GetMem(sizeof(TLinkList));
-    Move(PFrameList(buf)^.List, pntr^, sizeof(TLinkList));
+    pntr := GetMem(sizeof(TLinkListRec));
+    Move(PFrameList(buf)^.List, pntr^, sizeof(TLinkListRec));
 
     if (pntr^.Types = equFatTypeDir) or
-       (pntr^.Types = equFatTypeData) then // Только эти типы скачиваем
-       AddItemToList(pntr)
-    else
+       (pntr^.Types = equFatTypeData) then begin // Только эти типы скачиваем
+       AddItemToList(pntr);
+       FormRosAtomImport.ListReaded:=true;
+
+    end else
         FreeMem(pntr);
 
     FormRosAtomImport.pbBar.StepIt();
@@ -320,7 +345,7 @@ end;
 
 end;
 
-function ListEndReading(): Longint; stdcall;
+function ListEndReading(): Longint;
 begin
      Result:=LinkResultOk;
      FormRosAtomImport.pbBar.Position:=0;
@@ -328,28 +353,58 @@ begin
 end;
 
 
+
+
 var TmpFilePath: string = '';
     TmpFileHandle: THandle = 0;
 
+
+
+function DataFirstFrame(Frame:TLinkFrame):Longint;
+begin
+result := ErrorUnknown;
+if ((Frame.Count = 0) or
+    (Frame.Length = 0)) then
+    Exit;
+
+TmpFilePath := GetTempFileName();
+TmpFileHandle := FileCreate(TmpFilePath);
+
+FormRosAtomImport.TrySaveFlashToFile(Frame, szTLinkFrame);
+
+result := LinkResultOk;
+
+end;
+
+
+
 // FrameNumber = 1 to Frame.Count
-function DataReadingFrame109(Buf: pointer; BufLen: Longword; FrameNumber: Longint): Longint; stdcall;
+function DataReadingFrame109(Buf: pointer; BufLen: Longword; FrameNumber: Longint): Longint;
 begin
     result := ErrorUnknown;
     try
-        if FrameNumber = 1 then begin
-            TmpFilePath := GetTempFileName();
-            TmpFileHandle := FileCreate(TmpFilePath);
 
+        FormRosAtomImport.TryAppendFlashToFile(Buf^, BufLen);
+
+        if (TmpFileHandle > 0) and (BufLen>7)  then begin
+           FileWrite(TmpFileHandle, PArrByte(buf)^[SizeOf(TSign) + sizeof(word) + 1], BufLen - SizeOf(TSign) - sizeof(word) - sizeof(TCRC));
         end;
 
-        FileWrite(TmpFileHandle, PArrByte(buf)^[SizeOf(TSign) + sizeof(word) + 1], BufLen - SizeOf(TSign) - sizeof(word) - sizeof(TCRC));
-
-        FormRosAtomImport.pbBar.StepIt();
-
-        Application.Processmessages;
         Result := LinkResultOk;
     except
     end;
+end;
+
+
+
+function DataEndReading(): Longint;
+begin
+if (TmpFileHandle > 0) then begin
+   FileFlush(TmpFileHandle);
+   FileClose(TmpFileHandle);
+   TmpFileHandle:=0;
+end;
+     Result:=LinkResultOk;
 end;
 
 
@@ -400,26 +455,41 @@ var OutString: string;
 
 
 
-procedure TFormRosAtomImport.ButtonDownloadMeasurementsClick(Sender: TObject);
-var WaveMeas: PLinkList;
+procedure TFormRosAtomImport.ButtonMeasurementsToClipboardClick(Sender: TObject);
+var WaveMeas: PLinkListRec;
     i: integer;
     AddSubDir, isMeas: boolean;
+    id: TID;
 begin
 
+if ListReaded = false then
+   Exit;
+
 StopLink := False;
+
+pbBar.Position:=0;
+pbBar.Max:=LogText.count;
+
 
 OutString := ''#9'Уск СКЗ'#9'Скор СКЗ'#9'Пер СКЗ'#9'100 Гц Скор СКЗ'#9'150 Гц Скор СКЗ'#9'200 Гц Скор СКЗ'#9'100 Гц Уск СКЗ'#9'150 Гц Уск СКЗ'#9'200 Гц Уск СКЗ'#13;
 
 AddSubDir := false;
 i:=0;
 while i<LogText.count do begin
+
+    pbBar.StepIt();
+    Application.ProcessMessages();
+
   isMeas :=Pos('Замер #', LogText.Items.Strings[i])>0;
 
   if isMeas then begin
      if (LogText.selected[i] or AddSubDir) then begin
 
-         WaveMeas:=PLinkList(LogText.Items.Objects[i]);
-         if (WaveMeas^.Types = equFatTypeData) then
+         WaveMeas:=PLinkListRec(LogText.Items.Objects[i]);
+         id := GetIDFromList(WaveMeas);
+         if (WaveMeas^.Types = equFatTypeData) and
+            (id <> 0) and
+            (id <> $FFFFFFFF) then
             AddMeasurementToClipboard(LogText.Items.Strings[i], WaveMeas);
      end;
 
@@ -432,6 +502,7 @@ while i<LogText.count do begin
 end;
 
 Clipboard.AsText:=OutString;
+pbBar.Position:=0;
 
 end;
 
@@ -450,11 +521,12 @@ procedure TFormRosAtomImport.FormCreate(Sender: TObject);
 begin
 
     FillChar(Info, szTInfoPribor, 0);
+    ListReaded:= false;
 
     SetDefaultLinkParams(LinkParams);
 
     if InitPort() <> LinkResultOk then begin
-       CreateMessageDialog('No lib_usb', mtError,[mbOk]);
+       MessageDlg('No lib_usb', mtError,[mbOk],0);
 	   Exit;
     end;
 
@@ -463,11 +535,13 @@ end;
 
 procedure TFormRosAtomImport.ClearListObjects();
 var i: integer;
-    pntr: PLinkList;
+    pntr: PLinkListRec;
 begin
+ListReaded:=false;
+
 for i := 0 to LogText.Items.Count-1 do
     if LogText.Items.Objects[i] <> nil then begin
-       pntr:=PLinkList(LogText.Items.Objects[i]);
+       pntr:=PLinkListRec(LogText.Items.Objects[i]);
        Freemem(pntr);
        LogText.Items.Objects[i] := nil;
 
@@ -485,31 +559,36 @@ ClearListObjects();
 DonePort();
 end;
 
+procedure TFormRosAtomImport.IniPropStorage1RestoreProperties(Sender: TObject);
+begin
+
+end;
 
 
 
 
 
-procedure TFormRosAtomImport.AddMeasurementToClipboard(aTitle: string; pntr: PLinkList);
+
+procedure TFormRosAtomImport.AddMeasurementToClipboard(aTitle: string; pntr: PLinkListRec);
 var res: integer;
 begin
 
 res:= StartReadCommand(cmdReadData,
                 pntr^.Types, pntr^.ID_Low, pntr^.ID_High,
-                ListFirstFrame, DataReadingFrame109, ListEndReading);
+                DataFirstFrame, DataReadingFrame109, DataEndReading);
 
 if (TmpFileHandle > 0) then begin
+   FileFlush(TmpFileHandle);
    FileClose(TmpFileHandle);
+   TmpFileHandle:=0;
 end;
 
-if (res = LinkResultOk) and
-   (TmpFileHandle > 0) then begin
+if (res = LinkResultOk) then begin
 
    AddFromFile(aTitle, TmpFilePath);
 
 end;
 
-TmpFileHandle := 0;
 if TmpFilePath <> '' then begin
    DeleteFile(TmpFilePath);
    TmpFilePath := '';
@@ -525,6 +604,7 @@ var res: integer;
     ListBoxData: TListBox;
     Rec: PBufOneRec;
     i: integer;
+    sres: string;
 begin
   Result := False;
 
@@ -564,7 +644,12 @@ if aFilePath = '' then
       Rec := PBufOneRec(ListBoxData.Items.Objects[i]);
       if Rec = nil then
          continue;
-      OutString := OutString + aTitle + #9+ GetDataString(Rec)+#13;
+
+      sres:=GetDataString(Rec);
+      if sres = '' then
+         continue;
+
+      OutString := OutString + aTitle + #9+ sres +#13;
 
       DestroyRec(Rec);
       ListBoxData.Items.Objects[i] := nil;
@@ -732,6 +817,158 @@ end else LinkParams.LinkInterface:= stUsbPort;
 InitPort();
 end;
 
+
+
+
+
+function TFormRosAtomImport.FlashFileName(): UnicodeString;
+begin
+if FlashFileID=$FFFFFFFF then Result:= CreateAbsolutePath('info.bin', FlashDirName)
+	else Result:= CreateAbsolutePath(IntToStr(FlashFileID)+'.bin', FlashDirName);
+end;
+
+
+
+procedure TFormRosAtomImport.TrySaveFlashToFile(var Buf; BufSize: LongWord);
+begin
+
+if SaveFlashToFile = False then
+    Exit;
+
+if FileExistsUTF8(FlashFileName())
+	then DeleteFile(FlashFileName());
+
+TryAppendFlashToFile(Buf, BufSize);
+
+end;
+
+
+
+procedure TFormRosAtomImport.TryAppendFlashToFile(var Buf; BufSize: LongWord);
+var     FlashFileHandle: Integer;
+begin
+
+if SaveFlashToFile = False then
+    Exit;
+
+FlashFileHandle := Integer(FileOpen(FlashFileName(), fmOpenWrite));
+if FlashFileHandle<=0 then begin
+    FlashFileHandle := Integer(FileCreate(FlashFileName()));
+    FlashFilePos:=0;
+end;
+
+if FlashFileHandle>0 then
+    try
+        FlashFilePos:=FileSeek(FlashFileHandle, FlashFilePos, 0);
+        FileWrite(FlashFileHandle, Buf, BufSize);
+        FlashFilePos := FlashFilePos + BufSize;
+        FileFlush(FlashFileHandle);
+        FileClose(FlashFileHandle);
+    except
+    end;
+
+end;
+
+
+
+procedure TFormRosAtomImport.SaveMeasurementToFile(pntr: PLinkListRec);
+var res: integer;
+begin
+
+FlashFileID:= GetIDFromList(pntr);
+if (FlashFileID <> 0) and
+   (FlashFileID <> $FFFFFFFF) then begin
+
+    res:= StartReadCommand(cmdReadData,
+                    pntr^.Types, pntr^.ID_Low, pntr^.ID_High,
+                    DataFirstFrame, DataReadingFrame109, DataEndReading);
+
+end;
+
+TmpFileHandle := 0;
+if TmpFilePath <> '' then begin
+   DeleteFile(TmpFilePath);
+   TmpFilePath := '';
+end;
+
+end;
+
+
+
+
+procedure TFormRosAtomImport.ButtonDownloadToDirClick(Sender: TObject);
+var WaveMeas: PLinkListRec;
+    i: integer;
+    AddSubDir, isMeas: boolean;
+    id: TID;
+begin
+
+if RadioGroupPort.ItemIndex<>0 then
+   Exit;
+
+SaveFlashToFile:= True;
+
+StopLink := False;
+
+FlashDirName := FormatDateTime('yyyymmdd',Now);
+
+if Info.Pribor = 0 then
+   TestPribor();
+
+if Info.Pribor > 0 then begin
+
+   FlashFileID:= $FFFFFFFF;
+   TrySaveFlashToFile(Info, szTInfoPriborFull);
+
+    ClearListObjects();
+    GetMeasurementsList;
+
+    if ListReaded then begin
+
+        pbBar.Position:=0;
+        pbBar.Max:=LogText.count;
+
+        AddSubDir := false;
+        i:=0;
+        while i<LogText.count do begin
+
+            pbBar.StepIt();
+            Application.ProcessMessages();
+
+          isMeas :=Pos('Замер #', LogText.Items.Strings[i])>0;
+
+          if isMeas then begin
+             if (LogText.selected[i] or AddSubDir) then begin
+
+                 WaveMeas:=PLinkListRec(LogText.Items.Objects[i]);
+                 id := GetIDFromList(WaveMeas);
+                 if (WaveMeas^.Types = equFatTypeData) and
+                    (id <> 0) and
+                    (id <> $FFFFFFFF) then begin
+                    SaveMeasurementToFile(WaveMeas);
+                 end;
+             end;
+
+          end else begin
+             AddSubDir := LogText.selected[i]; // весь подкаталог
+          end;
+
+
+          inc(i);
+        end;
+
+        pbBar.Position:=0;
+        MessageDlg('Все замеры сохранены в каталог '+FlashDirName, mtInformation, [mbOk], 0);
+
+    end else
+        MessageDlg('Ошибка при сохранени замеров !', mtError, [mbOk], 0);
+
+end else
+    MessageDlg('Ошибка при чтении информации с прибора !', mtError, [mbOk], 0);
+
+SaveFlashToFile:= False;
+
+end;
 
 
 

@@ -20,7 +20,7 @@ uses
 function DoImportViana2Part(f: integer; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
 
 // Для простого файла замера
-function DoImportViana2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportViana2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 
 
 implementation
@@ -33,6 +33,8 @@ uses SysUtils
      , LinkUtil
      , LinkTypesViana2
      , LinkTypesVV2
+     , LinkLang
+     , LazFileUtils
 {$IFDEF NeedImport}
      , DefDB
 {$ENDIF}
@@ -59,9 +61,6 @@ var
 
   Rec: PBufOneRec;
 
-const Str8521 ='Отметчик №%3.3d в %s от %s';
-      Str8523 ='Канал %1.1d  №%3.3d в %s от %s';
-
 
 function GenerateName(Rec: PBufOneRec; Ch: longword):UnicodeString;
 var DT: TDateTime;
@@ -74,11 +73,11 @@ begin
    end;
 
 {$IFDEF NeedImport}
-    if (Rec^.IsStamper) then Result:=Format((str8521),[Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)])
-                        else Result:=Format((str8523),[Ch+1,Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)]);
+    if (Rec^.IsStamper) then Result:=Format(strViana2t,[Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)])
+                        else Result:=Format(strViana2,[Ch+1,Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)]);
 {$ELSE}
-    if (Rec^.IsStamper) then Result:=Format(Str8521,[Param.Num,TimeToStr(DT),DateToStr(DT)])
-                        else Result:=Format(Str8523,[Ch+1,Param.Num,TimeToStr(DT),DateToStr(DT)]);
+    if (Rec^.IsStamper) then Result:=Format(strViana2t,[Param.Num,TimeToStr(DT),DateToStr(DT)])
+                        else Result:=Format(strViana2,[Ch+1,Param.Num,TimeToStr(DT),DateToStr(DT)]);
 {$ENDIF}
 end;
 
@@ -221,7 +220,7 @@ end;
 
 
 
-function DoImportViana2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportViana2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
   f: integer;
 begin
@@ -231,10 +230,10 @@ begin
 try
   if not Assigned(SrcList) then Exit;
 
-  if not FileExists(FileName) then Exit;
+  if not FileExistsUTF8(FileName) then Exit;
 
-  f:=FileOpen(FileName, fmOpenRead or fmShareDenyWrite);
-  if f<0 then
+  f:=Integer(FileOpen(FileName, fmOpenRead or fmShareDenyWrite));
+  if f<=0 then
     Exit;
 
   Result:=DoImportViana2Part(F, 0, 0, '', SrcList);

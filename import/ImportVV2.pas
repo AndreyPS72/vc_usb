@@ -20,7 +20,7 @@ uses
 function DoImportVV2Part(f: integer; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
 
 // Для простого файла замера
-function DoImportVV2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportVV2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 
 
 implementation
@@ -32,10 +32,11 @@ uses SysUtils
      , LinkTypes
      , LinkUtil
      , LinkTypesVV2
+     , LinkLang
+     , LazFileUtils
 {$IFDEF NeedImport}
      , DefDB
      , StrConst
-     , LinkLang
 {$ENDIF}
      ;
 
@@ -61,9 +62,6 @@ var
   Rec: PBufOneRec;
   sum: double;
 
-const Str8521a ='Отметчик №%3.3d в %s от %s';
-      Str8522a ='Замер    №%3.3d';
-
 
 function GenerateName(Rec: PBufOneRec):UnicodeString;
 var DT: TDateTime;
@@ -79,13 +77,12 @@ begin
     if (Rec^.IsStamper) then Result:=Format((str8521),[Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)])
                         else Result:=Format((str8520),[Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)]);
 {$ELSE}
-    if (Rec^.IsStamper) then Result:=Format(Str8521a,[Param.Num,TimeToStr(DT),DateToStr(DT)])
-                        else Result:=Format(Str8522a,[Param.Num,TimeToStr(DT),DateToStr(DT)]);
+    if (Rec^.IsStamper) then Result:=Format(strVV2t,[Param.Num,TimeToStr(DT),DateToStr(DT)])
+                        else Result:=Format(strVV2,[Param.Num,TimeToStr(DT),DateToStr(DT)]);
 {$ENDIF}
 end;
 
 
-label lExit;
 begin
   result:=0;
 
@@ -236,7 +233,7 @@ end;
 
 
 
-function DoImportVV2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportVV2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
   f: integer;
 begin
@@ -246,10 +243,10 @@ begin
 try
   if not Assigned(SrcList) then Exit;
 
-  if not FileExists(FileName) then Exit;
+  if not FileExistsUTF8(FileName) then Exit;
 
-  f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
-  if f<0 then
+  f:=Integer(FileOpen(FileName,fmOpenRead or fmShareDenyWrite));
+  if f<=0 then
     Exit;
 
   Result:=DoImportVV2Part(F, 0, 0, '', SrcList);

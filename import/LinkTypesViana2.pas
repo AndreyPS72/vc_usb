@@ -103,8 +103,8 @@ const _Viana2_stateCount   = 5;
 
 
 // Нормы по виброскорости (NormsVel)
-const _Viana2_NORMS_VEL_COUNT = 13;
-const _Viana2_NormsVel: array [0.._Viana2_NORMS_VEL_COUNT-1] of Single = ( 0.0,0.28,0.45,0.71,1.12,1.8,2.8,4.5,7.1,11.2,18.0,28.0,45.0 );
+//const _Viana2_NORMS_VEL_COUNT = 13;
+//const _Viana2_NormsVel: array [0.._Viana2_NORMS_VEL_COUNT-1] of Single = ( 0.0,0.28,0.45,0.71,1.12,1.8,2.8,4.5,7.1,11.2,18.0,28.0,45.0 );
 
 
 

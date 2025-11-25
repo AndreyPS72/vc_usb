@@ -1,11 +1,12 @@
 // Прослойка на Lazarus к lib_usb.sys
 unit VCUSBHdr;
 
-{$MODE DelphiUnicode}
-{$CODEPAGE UTF8}
-{$H+}
+{$MODE DelphiUnicode}{$CODEPAGE UTF8}{$H+}
 
+{$IFNDEF Work}
 {$OPTIMIZATION OFF, NOREGVAR, NOUNCERTAIN, NOSTACKFRAME, NOPEEPHOLE, NOLOOPUNROLL, NOTAILREC, NOORDERFIELDS, NOFASTMATH, NOREMOVEEMPTYPROCS, NOCSE, NODFA} //debug Для отладки
+{$ENDIF}
+
 
 
 interface
@@ -14,6 +15,7 @@ const S_OK =0;
       S_FALSE =1;
       S_DLL_NOT_FOUND =2;
       S_DRIVER_NOT_FOUND =3;
+      S_INCORRECT_DRIVER_VERSION =4;
 
 const DEFAULT_TIMEOUT = 500;  // Milliseconds
 
@@ -68,6 +70,8 @@ begin
   // Init USB library
   if USBLib_Init()=false then begin
   //   if USBLib_Init(ctGetRuntimesCPUOSDir(true)+cnlibusbFile)=false then begin
+        // Нет файла libusb-1.0.dll x64 или libusb-1.0.so.0
+
         Result := S_DRIVER_NOT_FOUND;
         Exit;
   end;
@@ -75,9 +79,9 @@ begin
   v := TLibUsbContext.GetVersion();
   if (v^.major >= 1) then begin
      vVCUSBVersion := VCUSB_VERSION230;//(v^.major shl 16) or v^.minor;
-
      Result := S_OK;
-  end;
+  end else
+     Result := S_INCORRECT_DRIVER_VERSION;
 end;
 
 

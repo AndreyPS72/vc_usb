@@ -95,7 +95,7 @@ TZamerData = record
 end;
 *)
 
-function ImportKorsarM(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function ImportKorsarM(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 function TransPointDiana2MRev2(f:integer; Hdr:THdr; Table:THdrTable; offset:TInt4): PBufOneRec;
 
 
@@ -105,10 +105,10 @@ uses SysUtils
     , LinkUtil
     , NEWDateTime
     , Zamhdr
+    , LinkLang
 {$IFDEF NeedImport}
     , DefDB
     , StrConst
-    , LinkLang
 {$ENDIF}
     ;
 
@@ -193,12 +193,9 @@ end;
 
 
 
-const Str8521 ='Отметчик №%3.3d в %s от %s';
-      Str8523 ='Канал %1.1d  №%3.3d в %s от %s';
 
 
-
-function ImportKorsarM(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function ImportKorsarM(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
   f,i,next,k : integer;
   Rec, Rec2: PBufOneRec;
@@ -222,7 +219,9 @@ begin
   result:=0;
   if not Assigned(SrcList) then Exit;
 
-  f:=FileOpen(FileName,fmOpenRead);
+  f:=Integer(FileOpen(FileName,fmOpenRead));
+  if f<=0 then
+	Exit;
 
   FileRead(f,Hdr,SizeOf(Hdr));
   flag:=CheckCRC(Hdr,SizeOf(Hdr),Hdr.CRC);
@@ -311,8 +310,8 @@ begin
              ' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']',TObject(Rec));
 
 {$ELSE}
-          if (Rec^.IsStamper) then SrcList.Items.AddObject(Format(Str8521,[Hdr.Num,TimeToStr(DT),DateToStr(DT)]),TObject(Rec))
-                              else SrcList.Items.AddObject(Format(Str8523,[i,Hdr.Num,TimeToStr(DT),DateToStr(DT)]),TObject(Rec));
+          if (Rec^.IsStamper) then SrcList.Items.AddObject(Format(strKorsarT,[Hdr.Num,TimeToStr(DT),DateToStr(DT)]),TObject(Rec))
+                              else SrcList.Items.AddObject(Format(strKorsar,[i,Hdr.Num,TimeToStr(DT),DateToStr(DT)]),TObject(Rec));
 {$ENDIF}
 
 

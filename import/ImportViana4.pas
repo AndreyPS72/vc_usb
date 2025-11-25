@@ -16,10 +16,10 @@ uses
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana4Part(f: integer; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana4Part(f: integer; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
 
 // Для простого файла замера
-function DoImportViana4(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportViana4(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 
 
 implementation
@@ -34,10 +34,11 @@ uses SysUtils
      , LinkTypesViana4
      , DefsPhaseTable
      , DBox
+     , LinkLang
+     , LazFileUtils
 {$IFDEF NeedImport}
      , DefDB
      , StrConst
-     , LinkLang
 {$ENDIF}
      ;
 
@@ -47,20 +48,20 @@ Type
   TArrBuf   = array [1..20000000] of smallint;
 
 var Export_Table_PhaseShift: T_Table_PhaseShift;
+    vMSP: TMeasSigParams_Viana4; // Структура большая, в стек не ложить
+
 
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana4Part(f: integer; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana4Part(f: integer; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
 
 var
   status: T_DC_Status ;
 //  StdMeas: T_DBox_Std;
   pStdMeas: P_DBox_Std;
-  vMSP: TMeasSigParams_Viana4;
   ID : longword;
-//todo  Addr : PtrInt;
-  Addr : Longword;
+  Addr, Addr1 : pointer;
   bt: T_DBoxType ;
   Date : T_Date;
   Time : T_Time;
@@ -71,7 +72,7 @@ var
   ch, k: integer;
   pCI_Sig : P_CapsuleInfo;
   iAfter : integer;
-  FileID, FileNum : longword;
+//  FileID, FileNum : longword;
   MarkerExists: boolean;
 
 
@@ -79,23 +80,20 @@ var
   iCh, NChannels, nPoints, iPoint : longword;
   pPoint: pWord;
   pSPoint: pSmallInt;
-  i, Addr1 : longword;
+  i : longword;
   DataOffset :Integer;
 
 
 label lExit;
 
 
-const Str8521 ='Отметчик №%3.3d в %s от %s';
-      Str8523 ='Канал %1.1d  №%3.3d в %s от %s';
-
 
 function GenerateName(Rec: PBufOneRec):UnicodeString;
 var DT: TDateTime;
 begin
 {$IFDEF NeedImport}
-if (Rec^.IsStamper) then Result:=(DelphinStr17)+' '+IntToStr(FileNum)+' '+LinkProtokolMarker+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']'
-   else Result:=(DelphinStr17)+' '+IntToStr(FileNum)+' #'+IntToStr(ch+1)+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']';
+if (Rec^.IsStamper) then Result:=(DelphinStr17)+' '+IntToStr(vMSP.Number)+' '+LinkProtokolMarker+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']'
+   else Result:=(DelphinStr17)+' '+IntToStr(vMSP.Number)+' #'+IntToStr(ch+1)+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']';
 {$ELSE}
   try
      DT:=EncodeDate(Rec^.ZDate[2],Rec^.ZDate[1],Rec^.ZDate[0])+EncodeTime(Rec^.ZTime[0],Rec^.ZTime[1],Rec^.ZTime[2],0);
@@ -103,8 +101,8 @@ if (Rec^.IsStamper) then Result:=(DelphinStr17)+' '+IntToStr(FileNum)+' '+LinkPr
      DT:=Now;
   end;
 
-    if (Rec^.IsStamper) then Result:=Format(Str8521,[vMSP.Number,TimeToStr(DT),DateToStr(DT)])
-                        else Result:=Format(Str8523,[ch+1, vMSP.Number, TimeToStr(DT),DateToStr(DT)]);
+    if (Rec^.IsStamper) then Result:=Format(StrViana4t,[vMSP.Number,TimeToStr(DT),DateToStr(DT)])
+                        else Result:=Format(StrViana4,[ch+1, vMSP.Number, TimeToStr(DT),DateToStr(DT)]);
 {$ENDIF}
 end;
 
@@ -130,8 +128,8 @@ try
   Mem:=GetMem(size);
   FileRead(F,Mem^,size);
 
-  Move(Mem^,FileID,sizeof(longword));
-  Move(PAnsiChar(PtrUInt(Mem)+4)^,FileNum,sizeof(longword));
+//  Move(Mem^,FileID,sizeof(longword));
+//  Move(PAnsiChar(PtrUInt(Mem)+4)^,FileNum,sizeof(longword));
 
 (*
   status:=Create_DBox(
@@ -145,7 +143,7 @@ try
   if (status<>DCS_Succsses) then
      goto lExit;
 *)
-  status:=Set_DBox(pStdMeas, PAnsiChar(PtrUInt(Mem)+9), size-9);
+  status:=Set_DBox(pStdMeas, pointer(PtrUInt(Mem)+9), size-9);
   if (status<>DCS_Succsses) then goto lExit;
 
   status:=Get_DBInfo(                      // получить данные заголовка
@@ -211,9 +209,9 @@ try
         else
         begin
           pCI_Sig:=Get_DB_Capsule(pStdMeas, bt, iAfter);
-          if (pCI_Sig.Addr<>0)then iAfter:=pCI_Sig.Caps^.iSelf+1;
+          if (pCI_Sig^.Addr<>nil) then iAfter:=pCI_Sig^.Caps^.iSelf+1;
         end;
-        Addr:=pCI_Sig.Addr;
+        Addr:=pCI_Sig^.Addr;
         (*
         if bt=DBT_Marker
            then
@@ -237,7 +235,7 @@ try
                           );
          *)
        // if (status=DCS_Succsses) then begin
-       if (pCI_Sig.Addr<>0) then begin
+       if (pCI_Sig^.Addr<>nil) then begin
 
           CreateRec(Rec);
           if (vMSP.StcPrms.Channels[ch]=VC_A1) then Rec^.EdIzm:=eiAcceleration
@@ -280,9 +278,9 @@ try
 		  if MarkerExists then 	Rec^.Option:=opSynhro
           else 					Rec^.Option:=0;
 
-		  if (pCI_Sig.Caps^.InfoSize=0) or (pCI_Sig.Caps^.InfoSize=$FFFFFFFF) then begin	// неопределенная длина
+		  if (pCI_Sig^.Caps^.InfoSize=0) or (pCI_Sig^.Caps^.InfoSize=$FFFFFFFF) then begin	// неопределенная длина
 
-			  vMSP.Meas_Buf[ch].Sa          :=Addr;
+//			  vMSP.Meas_Buf[ch].Sa          :=Addr;
 //			  vMSP.Meas_Buf[ch].pSPoint     :=pWord(Addr);
 
 			  nPoints:=0;//(Longword(Mem)+size - Addr - 64) div NChannels div sizeof(word);
@@ -322,7 +320,7 @@ try
 					AllocRec(Recs[iCh]);
 				end;
 
-			    vMSP.Meas_Buf[ch].Ea          :=Longword(vMSP.Meas_Buf[ch].Sa)+Longword(vMSP.Meas_Buf[ch].SampleStep)*nPoints;
+//			    vMSP.Meas_Buf[ch].Ea          :=Longword(vMSP.Meas_Buf[ch].Sa)+Longword(vMSP.Meas_Buf[ch].SampleStep)*nPoints;
 
                 if (vMSP.Meas_Buf[ch].VarType=VarT_S16) then begin
 			    	pSPoint     					:= PSmallInt(Addr);
@@ -371,8 +369,8 @@ try
 			    break;
 
 		  end else begin							// известная длина
-                vMSP.Meas_Buf[ch].Sa          :=Addr;
-                vMSP.Meas_Buf[ch].Ea          :=Longword(vMSP.Meas_Buf[ch].Sa)+Longword(vMSP.Meas_Buf[ch].SampleStep)*Longword(vMSP.Meas_Buf[ch].NumPointWin);
+//                vMSP.Meas_Buf[ch].Sa          :=Addr;
+//                vMSP.Meas_Buf[ch].Ea          :=Longword(vMSP.Meas_Buf[ch].Sa)+Longword(vMSP.Meas_Buf[ch].SampleStep)*Longword(vMSP.Meas_Buf[ch].NumPointWin);
 //                vMSP.Meas_Buf[ch].pSPoint     :=pWord(Addr);
                 if vMSP.StcPrms.Koef[ch]=0 then
                  	vMSP.StcPrms.Koef[ch]:=1.0;
@@ -445,7 +443,7 @@ end;
 
 
 // Для простого файла замера
-function DoImportViana4(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+function DoImportViana4(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
   f: integer;
 begin
@@ -455,10 +453,10 @@ begin
 try
   if not Assigned(SrcList) then Exit;
 
-  if not FileExists(FileName) then Exit;
+  if not FileExistsUTF8(FileName) then Exit;
 
-  f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
-  if f<0 then
+  f:=Integer(FileOpen(FileName,fmOpenRead or fmShareDenyWrite));
+  if f<=0 then
     Exit;
 
   Result:=DoImportViana4Part(F, 0, 0, '', SrcList);

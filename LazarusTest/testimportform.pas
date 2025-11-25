@@ -39,7 +39,7 @@ type
     function TestPribor(): boolean;
     function GetMeasurementsList(): boolean;
     function GetRMSMeasurementsList(): boolean;
-    function ShowMeasurementGraph(aDevice: TWord4; pntr: PLinkList): boolean;
+    function ShowMeasurementGraph(aDevice: TWord4; pntr: PLinkListRec): boolean;
     function ShowMeasurementRMS(aDevice: TWord4; pntr: PKorsarFrameWrite): boolean;
 
   public
@@ -189,7 +189,7 @@ end;
 
 
 
-function ListFirstFrame(Frame:TLinkFrame):Longint; stdcall;
+function ListFirstFrame(Frame:TLinkFrame):Longint;
 begin
     result:=ErrorUnknown;
 try
@@ -227,7 +227,7 @@ end;
 
 end;
 
-function GetIDFromList(pntr: PLinkList): TID;
+function GetIDFromList(pntr: PLinkListRec): TID;
 begin
 // ID_High==0xFF или 0x00 - не используем
 if (pntr^.ID_High<>$FF) then Result:=(TID(pntr^.ID_High) SHL 16) OR TID(pntr^.ID_Low)
@@ -236,14 +236,14 @@ if (pntr^.ID_High<>$FF) then Result:=(TID(pntr^.ID_High) SHL 16) OR TID(pntr^.ID
 end;
 
 
-function GetNoteFromList(pntr: PLinkList): string;
+function GetNoteFromList(pntr: PLinkListRec): string;
 begin
 Result:= CP1251ToUTF8(AnsiString(PAnsiChar(@pntr^.Note)));
 end;
 
 
 
-function LinkListToStr(pntr: PLinkList): string;
+function LinkListToStr(pntr: PLinkListRec): string;
 begin
 
 if pntr^.Types = equFatTypeDir then Result:= GetNoteFromList(pntr)// + ' #' + IntToStr(GetIDFromList(pntr))
@@ -255,9 +255,9 @@ end;
 
 
 
-procedure AddItemToList(pntr: PLinkList);
+procedure AddItemToList(pntr: PLinkListRec);
 var i: integer;
-    pntrParent: PLinkList;
+    pntrParent: PLinkListRec;
 begin
 if pntr^.UpLevel <= 0 then begin
     // Parent==0 -> Просто добавить
@@ -266,7 +266,7 @@ end else begin
     // Найти уже добавленного Parent и добавить к нему
     for i := 0 to FormTestImport.LogText.Items.Count-1 do
         if FormTestImport.LogText.Items.Objects[i] <> nil then begin
-           pntrParent:=PLinkList(FormTestImport.LogText.Items.Objects[i]);
+           pntrParent:=PLinkListRec(FormTestImport.LogText.Items.Objects[i]);
            if GetIDFromList(pntrParent) = pntr^.UpLevel then begin
               FormTestImport.LogText.Items.InsertObject(i+1, LinkListToStr(pntr), TObject(pntr));
               Exit;
@@ -281,9 +281,9 @@ end;
 
 
 
-function ListReadingFrame(Buf: pointer; BufLen: Longword; FrameNumber: Longint): Longint; stdcall;
+function ListReadingFrame(Buf: pointer; BufLen: Longword; FrameNumber: Longint): Longint;
 var
-  pntr: PLinkList;
+  pntr: PLinkListRec;
 begin
   result:=ErrorUnknown;
 
@@ -296,8 +296,8 @@ try
        SizeOf(PFrameList(buf)^.Numer)-
        SizeOf(PFrameList(buf)^.CRC);
 *)
-    pntr := GetMem(sizeof(TLinkList));
-    Move(PFrameList(buf)^.List, pntr^, sizeof(TLinkList));
+    pntr := GetMem(sizeof(TLinkListRec));
+    Move(PFrameList(buf)^.List, pntr^, sizeof(TLinkListRec));
 
     if (pntr^.Types = equFatTypeDir) or
        (pntr^.Types = equFatTypeData) then // Только эти типы скачиваем
@@ -316,7 +316,7 @@ end;
 
 end;
 
-function ListEndReading(): Longint; stdcall;
+function ListEndReading(): Longint;
 begin
      Result:=LinkResultOk;
      FormTestImport.pbBar.Position:=0;
@@ -328,7 +328,7 @@ var TmpFilePath: string = '';
     TmpFileHandle: THandle = 0;
 
 // FrameNumber = 1 to Frame.Count
-function DataReadingFrame109(Buf: pointer; BufLen: Longword; FrameNumber: Longint): Longint; stdcall;
+function DataReadingFrame109(Buf: pointer; BufLen: Longword; FrameNumber: Longint): Longint;
 begin
     result := ErrorUnknown;
     try
@@ -405,7 +405,7 @@ end;
 
 
 
-function TFormTestImport.ShowMeasurementGraph(aDevice: TWord4; pntr: PLinkList): boolean;
+function TFormTestImport.ShowMeasurementGraph(aDevice: TWord4; pntr: PLinkListRec): boolean;
 var res: integer;
 begin
 
@@ -463,7 +463,7 @@ begin
 end;
 
 procedure TFormTestImport.ButtonViewMeasurementClick(Sender: TObject);
-var WaveMeas: PLinkList;
+var WaveMeas: PLinkListRec;
     RMSMeas: PKorsarFrameWrite;
 begin
 if FormTestImport.LogText.ItemIndex < 0 then
@@ -479,7 +479,7 @@ if Pos('RMS', LogText.Items.Strings[FormTestImport.LogText.ItemIndex])>0 then be
 end else
     if Pos('Measurement', LogText.Items.Strings[FormTestImport.LogText.ItemIndex])>0 then begin
         // Просмотр сигнала/спектра для ПО Атлант
-        WaveMeas:=PLinkList(LogText.Items.Objects[FormTestImport.LogText.ItemIndex]);
+        WaveMeas:=PLinkListRec(LogText.Items.Objects[FormTestImport.LogText.ItemIndex]);
         if (WaveMeas^.Types = equFatTypeData) then
            ShowMeasurementGraph(Info.Pribor, WaveMeas);
     end;
@@ -510,11 +510,11 @@ end;
 
 procedure TFormTestImport.ClearListObjects();
 var i: integer;
-    pntr: PLinkList;
+    pntr: PLinkListRec;
 begin
 for i := 0 to LogText.Items.Count-1 do
     if LogText.Items.Objects[i] <> nil then begin
-       pntr:=PLinkList(LogText.Items.Objects[i]);
+       pntr:=PLinkListRec(LogText.Items.Objects[i]);
        Freemem(pntr);
        LogText.Items.Objects[i] := nil;
 

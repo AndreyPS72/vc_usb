@@ -277,7 +277,7 @@ begin
                 EndReadingCallback();
 
         end else begin
-            result := ErrorClassAlreadyExist;
+            result := LinkClassAlreadyExist;
         end;
     except
     end;

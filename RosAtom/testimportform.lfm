@@ -1,12 +1,12 @@
 object FormRosAtomImport: TFormRosAtomImport
-  Left = -1435
-  Height = 712
-  Top = 258
+  Left = -1441
+  Height = 760
+  Top = 152
   Width = 809
   ActiveControl = ButtonDeviceInfo
   BorderStyle = bsDialog
   Caption = 'РосАтом'
-  ClientHeight = 712
+  ClientHeight = 760
   ClientWidth = 809
   DesignTimePPI = 120
   Font.Height = 24
@@ -27,7 +27,7 @@ object FormRosAtomImport: TFormRosAtomImport
   object LogText: TListBox
     Left = 0
     Height = 345
-    Top = 367
+    Top = 415
     Width = 809
     Align = alBottom
     Font.Height = 24
@@ -58,20 +58,20 @@ object FormRosAtomImport: TFormRosAtomImport
   end
   object pbBar: TProgressBar
     Left = 0
-    Height = 25
-    Top = 342
+    Height = 39
+    Top = 376
     Width = 809
     Align = alBottom
     Step = 1
     TabOrder = 4
   end
-  object ButtonDownloadMeasurements: TButton
+  object ButtonMeasurementsToClipboard: TButton
     Left = 32
     Height = 76
     Top = 200
     Width = 360
     Caption = 'Скопировать данные в буфер обмена'
-    OnClick = ButtonDownloadMeasurementsClick
+    OnClick = ButtonMeasurementsToClipboardClick
     TabOrder = 5
   end
   object ButtonStop: TButton
@@ -115,13 +115,23 @@ object FormRosAtomImport: TFormRosAtomImport
       ButtonWidth = 29
       NumGlyphs = 1
       MaxLength = 0
-      TabOrder = 3
+      TabOrder = 2
       OnChange = RadioButtonUSBChange
       Text = './'
     end
   end
+  object ButtonDownloadToDir: TButton
+    Left = 32
+    Height = 76
+    Top = 288
+    Width = 360
+    Caption = 'Скачать замеры в каталог'
+    OnClick = ButtonDownloadToDirClick
+    TabOrder = 8
+  end
   object IniPropStorage1: TIniPropStorage
     StoredValues = <>
+    OnRestoreProperties = IniPropStorage1RestoreProperties
     Left = 730
     Top = 396
   end

@@ -25,7 +25,7 @@ Const
 
   Sign: TSign        = ('V','C','#');  //сигнатура команды
   MaxNote            = 30;             //Длина примечания
-  LinkNameMainModule = 'link.dll';     //имя библиотеки
+//  LinkNameMainModule = 'link.dll';     //имя библиотеки
   LinkNameIniFile    = 'link.ini';     //имя инишника
 (*
   //номера функций в массиве функции RunLinkFlash
@@ -156,19 +156,19 @@ Type TDeviceID = byte;
 const
   prNone              = 0;
   prALL               = 5;
-  prDiana             = 10; // *
+  prDiana             = 10;
   prDiana2Rev1        = 11;
   prDiana2Rev2        = 12;
   prKorsar            = 20;
   prNikta             = 30;
-  prR2000             = 40; // *
-  prTestSK            = 50; // *
+  prR2000             = 40;
+  prTestSK            = 50;
   prTestSKRev2        = 51;
-  prVIK3              = 60; // *
-  prVIK3Rev1          = 61; // *
-  prDiana8            = 70; // *
+  prVIK3              = 60;
+  prVIK3Rev1          = 61;
+  prDiana8            = 70;
   prDiana8Rev1        = 71;
-  prDiana2M           = 80; //
+  prDiana2M           = 80;
   prR400              = 90;
   prKorsarROS         = 100;
   prAR700             = 110;
@@ -190,28 +190,29 @@ const
   prViana4            = 240;
   prVS3D              = 243;
 
-  equDspTypeMainProgram       = 1;
-  equDspTypePrecessionProgram = 2;
 
-  //константы для определения типа данных FAT
+//константы для определения типа данных FAT
+Type TFatType = byte;
+     TEnabledFatTypes = set of TFatType;
+const
   equFatTypeData      = 0;
   equFatTypeConfig    = 1;
   equFatTypeStat      = 2;
   equFatTypeImpulse   = 3;
-  equFatTypeAgregat   = 4;  //*
+  equFatTypeAgregat   = 4;
   equFatTypeRoute     = 5;
-  equFatTypeBreak     = 6;  //*
+  equFatTypeBreak     = 6;
   equFatTypePower     = 7;
   equFatTypeRoot      = 8;
   equFatTypeDir       = 9;
-  equFatTypeObj       = 10; //*
+  equFatTypeObj       = 10;
   equFatTypeDsp       = 11;
   equFatTypeRazgon    = 12;
 
-  equFatTypeAll       = 14; //*
-  equFatTypeFilter    = 15; //*
+  equFatTypeAll       = 14;
+  equFatTypeFilter    = 15;
   equFatTypePribor    = 16;
-  equFatTypePrecession= 17;  //прецессия вала
+  equFatTypePrecession= 17; //прецессия вала
   equFatTypeImage     = 18;
   equFatTypeRMS       = 19;
 
@@ -224,15 +225,17 @@ const
   equFatTypeI         = 24;
   equFatTypeMPT       = 25;
 
-
   equFatTypeVoltage   = 26; //напряжение
   equFatTypeCurrent   = 27; //ток
 
   equFatTypeAcoustic  = 28; //акустические данные
 
-
-
   equFatTypeNone      = $FF;
+
+
+
+  equDspTypeMainProgram       = 1;
+  equDspTypePrecessionProgram = 2;
 
 
   //----- константы для определения типа сигнала (Vik3, Diana2M (revision 1))
@@ -293,13 +296,14 @@ const
   eiVT                = 512; { Ваттметрграмма, }
   eiAny               = $FFFF; { Любая }
 *)
+
   //----------------------------------------------------------------------------
   //коды ошибок
   //----------------------------------------------------------------------------
   ErrorUnknown           =   0;
 
   LinkResultOk            =   1;
-  ErrorClassAlreadyExist  =   2; //объект уже существует
+  LinkClassAlreadyExist   =   2; //объект уже существует
 
   ErrorLoadHeaderRoute    = -40; //ошибка при загрузке заголовка маршрута
   ErrorLoadPointRoute     = -41; //ошибка при загрузке точки маршрута
@@ -335,12 +339,65 @@ const
   ErrorFunctionReading    = -80; //Не определена функция для считывания данных
   ErrorDataAlreadyReading = -81; //Данные уже считаны
   ErrorInitDriverLPT      = -82; //Ошибка при инициализации драйвера LPT порта
-  ErrorInitDriverUSB      = -83; //Ошибка при инициализации драйвера USB порта
+  ErrorFindDeviceUSB      = -83; //Нет прибора, подключенного по USB
   ErrorInitAddrLPT        = -84; //Не могу найти базовый адрес LTP порта
+  ErrorNoLibUSB           = -85; //Не найдена библиотека LibUSB
+  ErrorIncorrectLibUSBVersion = -86; //Требуется LibUSB версии 1.0 или выше
 
   ErrorCreateClass        = -200; //ошибка при создании объекта ImportDlg
   ErrorReadRouteFunction  = -202; //неопределена функция для считывания маршрута
   ErrorTransRouteFunction = -203; //неопределена функция для трансляции маршрута
+
+Type TLinkResult = integer; // Результат операции или ошибки ( 100 и больше = номер фрейма)
+
+
+(*
+Type TLinkResult = ( // Результат операции или ошибки
+ErrorUnknown            ,
+LinkResultOk            ,
+ErrorClassAlreadyExist  , //объект уже существует
+ErrorLoadHeaderRoute    , //ошибка при загрузке заголовка маршрута
+ErrorLoadPointRoute     , //ошибка при загрузке точки маршрута
+ErrorLenNameRoute       , //неправильная длина имени маршрута
+ErrorInitDbfFile        , //ошибка при инициализации DBF файла
+ErrorFileRoute          , //ошибка при чтении файла маршрута
+ErrorRouteCRC           , //ошибка CRC в заголовке маршрута
+ErrorPointCRC           , //ошибка CRC в заголовке точки маршрута
+ErrorLoadPoint          , //ошибка при считывании данных по точке маршрута
+ErrorTmpFileRoute       , //не могу найти временный файл маршрута
+ErrorLenFreq            , //неправильное кол-во граничных частот
+ErrorValueFreq          , //неправильное значение граничных частот
+ErrorSearchPribor       , //Прибор не найден
+ErrorInitPort           , //Ошибка при инициализации порта
+ErrorDataRead           , //Ошибка при чтении данных
+ErrorCreateTmpFile      , //Ошибка при создании временного файла
+ErrorCRC                , //Ошибка при расчете контрольной суммы
+ErrorClearData          , //Ошибка при очистке памяти прибора
+ErrorPathIniFile        , //Не могу найти ini-файл
+ErrorIOIniFile          , //Ошибка ввода/вывода при работе с ini-файлом
+ErrorDeleteTmpFile      , //Ошибка при удалении временного файла
+ErrorLinkStoping        , //операция остановлена пользователем
+ErrorSearchRoute        , //маршрут не найден
+ErrorDeviceNotResponded , //Прибор не отвечает
+ErrorDownloadLinkList   , //ошибка при считывании списока замеров
+ErrorLinkListEmpty      , //список замеров пуст
+ErrorReadBreakUser      , //считывание прервано пользователем
+ErrorSecondReadBreakUser, //повторное считывание отменено пользователем
+ErrorCreateTempDir      , //Ошибка при создании временной папки
+ErrorCreateTempFile     , //Ошибка при создании временного файла
+ErrorProcessingData     , //Ошибка при обработке данных
+ErrorFunctionReading    , //Не определена функция для считывания данных
+ErrorDataAlreadyReading , //Данные уже считаны
+ErrorInitDriverLPT      , //Ошибка при инициализации драйвера LPT порта
+ErrorFindDeviceUSB      , //Нет прибора, подключенного по USB
+ErrorInitAddrLPT        , //Не могу найти базовый адрес LTP порта
+ErrorNoLibUSB           , //Не найдена библиотека LibUSB
+ErrorIncorrectLibUSBVersion , //Требуется LibUSB версии 1.0 или выше
+ErrorCreateClass        , //ошибка при создании объекта ImportDlg
+ErrorReadRouteFunction  , //неопределена функция для считывания маршрута
+ErrorTransRouteFunction  //неопределена функция для трансляции маршрута
+);
+*)
 
 //-----------------------------------------
 // LinkPriborDiana2M
@@ -433,8 +490,8 @@ const
 
 
 Type
-  PLinkList = ^TLinkList;
-  TLinkList = packed record
+  PLinkListRec = ^TLinkListRec;
+  TLinkListRec = packed record
     ID_Low    : word;          // ссылка на данные - младшее слово, если ID>64k
     Numer     : word;          // порядковый номер
     Types     : word;          // Тип данных
@@ -449,7 +506,7 @@ Type
 
   PListRecord = ^TListRecord;
   TListRecord = packed record
-    Rec : PLinkList;
+    Rec : PLinkListRec;
     Reading : boolean;
   end;
 
@@ -458,7 +515,7 @@ Type
   TFrameList = packed record
     Sign     : TSign;
     Numer    : word;
-    List     : TLinkList;
+    List     : TLinkListRec;
     CRC      : word;
   end;
 
@@ -467,18 +524,15 @@ Type
   TFrameList202 = packed record
     Sign     : TSign;
     Numer    : word;
-    List     : TLinkList;
+    List     : TLinkListRec;
     CRC      : word;
     Reserv    : array[1..512-71] of byte; // Добивка до 512 байт
   end;
 
 Type
-//  TFirstFrame   = function(Frame:TFrame):integer;
-//  TReadingFrame = procedure(var buf;Numer:integer);
-//  TEndReading   = procedure;
-  TFirstFrameCallback   = function (Frame:TLinkFrame): Longint; stdcall;
-  TReadingFrameCallback = function (Buf: pointer; BufLen: Longword; FrameNumber: Longint): Longint; stdcall;
-  TEndReadingCallback   = function (): Longint; stdcall;
+  TFirstFrameCallback   = function (Frame:TLinkFrame): TLinkResult;
+  TReadingFrameCallback = function (Buf: pointer; BufLen: Longword; FrameNumber: Longint): TLinkResult;
+  TEndReadingCallback   = function (): TLinkResult;
 
 
 
@@ -503,10 +557,10 @@ end;
 
 Type
 //TImportLink = function(Name:UnicodeString):integer;
-TImportLink = function (FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint; stdcall;
+TImportLink = function (FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): TLinkResult;
 (*
-TRunLink    = function(AOwner: TComponent; NameIni,PathTmp:UnicodeString; func:array of TImportLink):integer;
-TSetLink    = function(NameIni:UnicodeString; Pribor,Types : integer):integer;
+TRunLink    = function(AOwner: TComponent; func:array of TImportLink):integer;
+TSetLink    = function(Pribor,Types : integer):integer;
 TUploadCommand = function (Command:byte;Param1,Param2:TInt4;
                            sFirst : TFirstFrame;
                            sRead  : TReadingFrame;
@@ -525,9 +579,9 @@ TUploadLinkRoute = function(X,Y           : integer;
 
 //тип данных для реализации отображения прогресса чтения/записи
 //TImportComment     = procedure(comment:UnicodeString);
-TImportComment     = function (Comment: PAnsiChar): Longint; stdcall;
+TImportComment     = function (Comment: UnicodeString): TLinkResult;
 //TImportProgressBar = procedure(Min,Max,Progress:integer);
-TImportProgressBar = function (Min,Max,Progress: Longint): Longint; stdcall;
+TImportProgressBar = function (Min,Max,Progress: Longint): TLinkResult;
 
 (*
 TImportRecord = record
@@ -688,7 +742,7 @@ Const
      tm_day   : 0;
   );
 
-  DefaultLinkList : TLinkList = (
+  DefaultLinkList : TLinkListRec = (
     ID_Low    : 0;
     Numer     : 0;
     Types     : 0;
@@ -820,7 +874,7 @@ Assert(szTInfoPribor = 50);
 //Assert(szTInfoPriborFull = 64);
 Assert(sizeof(TLinkFrame) = 12);
 Assert(sizeof(TFrameWrite) = 520);
-Assert(sizeof(TLinkList) = 64);
+Assert(sizeof(TLinkListRec) = 64);
 Assert(sizeof(TFrameList) = 71);
 Assert(sizeof(TFrameList202) = 512);
 //Assert(sizeof(TLinkHdr) = 45);

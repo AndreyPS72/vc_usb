@@ -386,6 +386,19 @@ const szT_VV2_RMSRes = sizeof(T_VV2_RMSRes);
 implementation
 
 
+initialization
+Assert(szT_VV2_Table=64);
+Assert(szT_VV2_OneChannelData=32768);
+Assert(szT_VV2_Parameters=100);
+Assert(szT_VV2_WaveRes=348);
+Assert(szT_VV2_CurrentWave=33216);
+Assert(szTRouteNode_V2=160);
+Assert(szTRouteHdr_V2=140);
+Assert(szTRoute_V2=163980);
+Assert(szT_VV2_RMSDiag=512);
+Assert(szT_VV2_RMSRes=1264);
+
+
 end.
 
 

@@ -24,11 +24,17 @@ resourcestring
       BtnLoadCaption             = 'Считать'+#13+'данные';
       BtnStopCaption             = 'Остановить'+#13+'считывание';
       BtnSaveCaption             = 'Сохранить'+#13+'замеры';
-      DirectorySelected		 = 'Выбрана загрузка из файлов. Выбрать USB-порт ?';
+      DirectorySelected		     = 'Выбрана загрузка из файлов. Выбрать USB-порт ?';
       FlashSavedCaption          = 'Все данные сохранены в каталог';
       DirectoryCaption           = 'Каталог';
+      BtnLoadHint                = 'Считать выбранные данные';
+      BtnStopHint                = 'Прервать считывание';
+      BtnSaveHint                = 'Сохранить считанные замеры';
+      BtnTestHint                = 'Установить связь с прибором и считать список замеров';
+      BtnExitHint                = 'Закончить работу с прибором без сохранения считанных данных';
+      MemoParamHint              = 'Параметры подключенного прибора';
 
-      PriborName                 = 'Наименование прибора';
+      strPriborName                 = 'Наименование прибора';
       PriborSerial               = 'Серийный номер прибора';
       PriborProgVersion          = 'Версия програмного обеспечения';
       PriborLinkVersion          = 'Версия протокола обмена';
@@ -36,10 +42,10 @@ resourcestring
       PriborEeprom               = 'Размер EEPROM';
       LinkErrorComPort           = 'Прибор не обнаружен ! Проверте правильность выбора COM порта. Проверте, что прибор подключен к компьютеру, включен и установлен в режим разгрузки данных';
       LinkErrorLptPort           = 'Прибор не обнаружен ! Проверте правильность выбора LPT порта. Проверте, что прибор подключен к компьютеру, включен и установлен в режим разгрузки данных';
-      LinkErrorUSBPort           = 'Прибор не обнаружен !';
+      LinkErrorNoDevice          = 'Прибор не обнаружен !';
       ErrorOpenComPort           = 'Ошибка при открытии COM порта ! Выбранный COM порт не может быть использован для связи с прибором';
       ErrorOpenLptPort           = 'Ошибка при открытии LPT порта ! Выбранный LPT порт не может быть использован для связи с прибором';
-      ErrorOpenUSBPort           = 'Ошибка при открытии USB порта !';
+      ErrorOpenPort              = 'Ошибка при открытии порта связи !';
       ErrorVersionUp             = 'Версия протокола обмена %s не поддерживается данной программы.'+#13#10+'Пожалуйста обновите программу';
       ErrorVersionDown           = 'Версия протокола обмена %s не поддерживается данной программы. Пожалуйста обновите версию прошивки прибора или вернитесь к старой версии программы';
       ErrorListTypeData          = 'Неизвестен тип считываемых данных. Считать список замеров невозможно';
@@ -56,7 +62,7 @@ resourcestring
       ReadingZamerList           = 'Считывание списка замеров...';
 
       ReadingZamerListNo         = 'Функция считывания списка замеров не подключена для данного прибора';
-      ReadingZamerTime           = 'Время считывания замеров - ';
+//      ReadingZamerTime           = 'Время считывания замеров - ';
 
       ProgramFlash               = 'Програмирование Flash';
       ProgramFlashOk             = 'Flash запрограмирован...';
@@ -153,13 +159,15 @@ resourcestring
   ErrorFunctionReadingStr = 'Не определена функция для считывания данных';
   ErrorDataAlreadyReadingStr = 'Данные уже считаны';
   ErrorInitDriverLPTStr = 'Ошибка при инициализации драйвера LPT порта';
-  ErrorInitDriverUSBStr = 'Ошибка при инициализации драйвера USB порта';
+  ErrorFindDeviceUSBStr = 'Нет прибора, подключенного по USB';
   ErrorInitAddrLPTStr = 'Не могу найти базовый адрес LTP порта';
   ErrorCreateClassStr = 'Ошибка при создании объекта ImportDlg';
-  ErrorClassAlreadyExistStr = 'Объект ImportDlg уже существует';
+  LinkClassAlreadyExistStr = 'Объект ImportDlg уже существует';
   ErrorReadRouteFunctionStr = 'Не определена функция для считывания маршрута';
   ErrorTransRouteFunctionStr = 'Неопределена функция для трансляции маршрута';
   ErrorUnknownStr = 'Неизвестная ошибка';
+  ErrorNoLibUSBStr = 'Не найдена библиотека LibUSB';
+  ErrorIncorrectLibUSBVersionStr = 'Требуется LibUSB версии 1.0 или выше';
 
   prDianaStr = 'Диана-2';
   prKorsarStr = 'Корсар';
@@ -221,205 +229,29 @@ resourcestring
     PortGroupCaption           = 'Тип порта';
     ComGroupCaption            = 'COM Порт';
     LptGroupCaption            = 'LPT Порт';
-    LabelCountRepeatCaption    = 'Число повторов';
+    LabelCountRepeatCaption    = 'Количество повторов';
     LabelIPCaption             = 'IP адрес';
+
+    StrViana1t                 ='Отметчик №%3.3d в %s от %s';
+    StrViana1                  ='Замер №%3.3d в %s от %s';
+    StrViana4t                 ='Отметчик №%3.3d в %s от %s';
+    StrViana4                  ='Канал %1.1d  №%3.3d в %s от %s';
+    strVV2t                    ='Отметчик №%3.3d в %s от %s';
+    strVV2                     ='Замер    №%3.3d';
+    strViana2t                 ='Отметчик №%3.3d в %s от %s';
+    strViana2                  ='Канал %1.1d  №%3.3d в %s от %s';
+    strDPK                     ='Замер №%3.3d в %s от %s';
+    strKorsarT                 ='Отметчик №%3.3d в %s от %s';
+    strKorsar                  ='Канал %1.1d  №%3.3d в %s от %s';
+
+
+
+
+
 
 
 
 implementation
-uses    IniFiles;
-
-(*
-procedure LoadLang();
-var
-  ini:TMemIniFile;
-begin
-   ini:=TMemIniFile.Create('.\link.lng');
 
 
-    PriborName                   := ini.ReadString('MainForm','PriborName',PriborName);
-    PriborSerial                 := ini.ReadString('MainForm','PriborSerial',PriborSerial);
-    PriborProgVersion            := ini.ReadString('MainForm','PriborProgVersion',PriborProgVersion);
-    PriborLinkVersion            := ini.ReadString('MainForm','PriborLinkVersion',PriborLinkVersion);
-    PriborFlash                  := ini.ReadString('MainForm','PriborFlash',PriborFlash);
-    PriborEeprom                 := ini.ReadString('MainForm','PriborEeprom',PriborEeprom);
-    LinkErrorComPort             := ini.ReadString('MainForm','LinkErrorComPort',LinkErrorComPort);
-    LinkErrorLptPort             := ini.ReadString('MainForm','LinkErrorLptPort',LinkErrorLptPort);
-    LinkErrorUSBPort             := ini.ReadString('MainForm','LinkErrorUSBPort',LinkErrorUSBPort);
-    ErrorOpenComPort             := ini.ReadString('MainForm','ErrorOpenComPort',ErrorOpenComPort);
-    ErrorOpenLptPort             := ini.ReadString('MainForm','ErrorOpenLptPort',ErrorOpenLptPort);
-    ErrorOpenUSBPort             := ini.ReadString('MainForm','ErrorOpenUSBPort',ErrorOpenUSBPort);
-    ErrorVersionUp               := ini.ReadString('MainForm','ErrorVersionUp',ErrorVersionUp);
-    ErrorVersionDown             := ini.ReadString('MainForm','ErrorVersionDown',ErrorVersionDown);
-    ErrorListTypeData            := ini.ReadString('MainForm','ErrorListTypeData',ErrorListTypeData);
-    ErrorNoZamer                 := ini.ReadString('MainForm','ErrorNoZamer',ErrorNoZamer);
-    ErrorNoLinkData              := ini.ReadString('MainForm','ErrorNoLinkData',ErrorNoLinkData);
-    DataAlreadyRead              := ini.ReadString('MainForm','DataAlreadyRead',DataAlreadyRead);
-    DialogClose                  := ini.ReadString('MainForm','DialogClose',DialogClose);
-    LinkNoUsb                    := ini.ReadString('MainForm','LinkNoUsb',LinkNoUsb);
-    MainCaption                  := ini.ReadString('MainForm','MainCaption',MainCaption);
-    MainCaptionCom               := ini.ReadString('MainForm','MainCaptionCom',MainCaptionCom);
-    MainCaptionLpt               := ini.ReadString('MainForm','MainCaptionLpt',MainCaptionLpt);
-    MainCaptionUSB               := ini.ReadString('MainForm','MainCaptionUSB',MainCaptionUSB);
-    AtStr                        := ini.ReadString('MainForm','AtStr',AtStr);
-    InStr                        := ini.ReadString('MainForm','InStr',InStr);
-
-    ReadingZamerList             := ini.ReadString('LoadDlg','ReadingZamerList',ReadingZamerList);
-    LoadDlgCaptionLoading        := ini.ReadString('LoadDlg','LoadDlgCaptionLoading',LoadDlgCaptionLoading);
-    LoadDlgLabelListOk           := ini.ReadString('LoadDlg','LoadDlgLabelListOk',LoadDlgLabelListOk);
-    LoadDlgCaptionSearch         := ini.ReadString('LoadDlg','LoadDlgCaptionSearch',LoadDlgCaptionSearch);
-    LoadDlgLabelSearch           := ini.ReadString('LoadDlg','LoadDlgLabelSearch',LoadDlgLabelSearch);
-    LoadDlgLabelWiat             := ini.ReadString('LoadDlg','LoadDlgLabelWiat',LoadDlgLabelWiat);
-    LoadDlgCaptionComplete       := ini.ReadString('LoadDlg','LoadDlgCaptionComplete',LoadDlgCaptionComplete);
-    LoadDlgLabelLoadRoute        := ini.ReadString('LoadDlg','LoadDlgLabelLoadRoute',LoadDlgLabelLoadRoute);
-    LoadDlgCaptionPoint          := ini.ReadString('LoadDlg','LoadDlgCaptionPoint',LoadDlgCaptionPoint);
-    LoadDlgLoadRoute             := ini.ReadString('LoadDlg','LoadDlgLoadRoute',LoadDlgLoadRoute);
-    LoadDlgLoadRoutePoint        := ini.ReadString('LoadDlg','LoadDlgLoadRoutePoint',LoadDlgLoadRoutePoint);
-
-    ReadingZamerListNo           := ini.ReadString('MainForm','ReadingZamerListNo',ReadingZamerListNo);
-    ReadingZamerTime             := ini.ReadString('MainForm','ReadingZamerTime',ReadingZamerTime);
-    ProgramFlash                 := ini.ReadString('MainForm','ProgramFlash',ProgramFlash);
-    ProgramFlashOk               := ini.ReadString('MainForm','ProgramFlashOk',ProgramFlashOk);
-
-  MainFuncWait            := ini.ReadString('MainFunc','MainFuncWait',MainFuncWait);
-  MainFuncSearchPribor    := ini.ReadString('MainFunc','MainFuncSearchPribor',MainFuncSearchPribor);
-  MainFuncLoad            := ini.ReadString('MainFunc','MainFuncLoad',MainFuncLoad);
-  MainFuncSearchRoute     := ini.ReadString('MainFunc','MainFuncSearchRoute',MainFuncSearchRoute);
-  MainFuncLoadRoute       := ini.ReadString('MainFunc','MainFuncLoadRoute',MainFuncLoadRoute);
-  MainFuncLoadHeaderRoute := ini.ReadString('MainFunc','MainFuncLoadHeaderRoute',MainFuncLoadHeaderRoute);
-  MainFuncLoadDataRoute   := ini.ReadString('MainFunc','MainFuncLoadDataRoute',MainFuncLoadDataRoute);
-
-
-  RouteDownloadStatus               := ini.ReadString('RouteDownload','RouteDownloadStatus',RouteDownloadStatus);
-  RouteDownloadErrorProtokol        := ini.ReadString('RouteDownload','RouteDownloadErrorProtokol',RouteDownloadErrorProtokol);
-  RouteDownloadInternalErrorLibrary := ini.ReadString('RouteDownload','RouteDownloadInternalErrorLibrary',RouteDownloadInternalErrorLibrary);
-  RouteDownloadEditNameAgregat      := ini.ReadString('RouteDownload','RouteDownloadEditNameAgregat',RouteDownloadEditNameAgregat);
-  RouteDownloadPort                 := ini.ReadString('RouteDownload','RouteDownloadPort',RouteDownloadPort);
-  RouteDownloadPortUSB              := ini.ReadString('RouteDownload','RouteDownloadPortUSB',RouteDownloadPortUSB);
-  RouteDownloadPortCOM              := ini.ReadString('RouteDownload','RouteDownloadPortCOM',RouteDownloadPortCOM);
-  RouteDownloadPortLPT              := ini.ReadString('RouteDownload','RouteDownloadPortLPT',RouteDownloadPortLPT);
-  RouteDownloadPortEthernet         := ini.ReadString('RouteDownload','RouteDownloadPortEthernet',RouteDownloadPortEthernet);
-  RouteDownloadFormCaption          := ini.ReadString('RouteDownload','RouteDownloadFormCaption',RouteDownloadFormCaption);
-  RouteDownloadBtnChangeCantion     := ini.ReadString('RouteDownload','RouteDownloadBtnChangeCantion',RouteDownloadBtnChangeCantion);
-  RouteDownloadInterface            := ini.ReadString('RouteDownload','RouteDownloadInterface',RouteDownloadInterface);
-
-  RouteUploadErrorLoadEmptyRoute := ini.ReadString('RouteUpload','RouteUploadErrorLoadEmptyRoute',RouteUploadErrorLoadEmptyRoute);
-  RouteUploadSearchPribor        := ini.ReadString('RouteUpload','RouteUploadSearchPribor',RouteUploadSearchPribor);
-  RouteUploadErrorProtokol       := ini.ReadString('RouteUpload','RouteUploadErrorProtokol',RouteUploadErrorProtokol);
-  RouteUploadLoadCaptionRoute    := ini.ReadString('RouteUpload','RouteUploadLoadCaptionRoute',RouteUploadLoadCaptionRoute);
-  RouteUploadRouteExist          := ini.ReadString('RouteUpload','RouteUploadRouteExist',RouteUploadRouteExist);
-  RouteUploadDeleteRoute         := ini.ReadString('RouteUpload','RouteUploadDeleteRoute',RouteUploadDeleteRoute);
-  RouteUploadErrorDeleteRoute    := ini.ReadString('RouteUpload','RouteUploadErrorDeleteRoute',RouteUploadErrorDeleteRoute);
-  RouteUploadLoadPoint           := ini.ReadString('RouteUpload','RouteUploadLoadPoint',RouteUploadLoadPoint);
-  RouteUploadErrorLoadPoint      := ini.ReadString('RouteUpload','RouteUploadErrorLoadPoint',RouteUploadErrorLoadPoint);
-  RouteUploadRouteLoadOk         := ini.ReadString('RouteUpload','RouteUploadRouteLoadOk',RouteUploadRouteLoadOk);
-  RouteUploadErrorStruct         := ini.ReadString('RouteUpload','RouteUploadErrorStruct',RouteUploadErrorStruct);
-
-  RouteUploadFormCaption         := ini.ReadString('RouteUpload','RouteUploadFormCaption',RouteUploadFormCaption);
-
-
-   ErrorZamerNoSave:=ini.ReadString('LinkProtokol','ErrorZamerNoSave',ErrorZamerNoSave);
-
-   ErrorDataRazgon:=ini.ReadString('LinkProtokol','ErrorDataRazgon',ErrorDataRazgon);
-   ErrorCreateFileRazgon:=ini.ReadString('LinkProtokol','ErrorCreateFileRazgon',ErrorCreateFileRazgon);
-   ErrorZamerNoSave:=ini.ReadString('LinkProtokol','ErrorZamerNoSave',ErrorZamerNoSave);
-   LinkProtokolMarker:=ini.ReadString('LinkProtokol','LinkProtokolMarker',LinkProtokolMarker);
-
-
-  LinkUtilSignal:=ini.ReadString('LinkUtil','LinkUtilSignal',LinkUtilSignal);
-  LinkUtilZamer:=ini.ReadString('LinkUtil','LinkUtilZamer',LinkUtilZamer);
-  LinkUtilDataVibrometer:=ini.ReadString('LinkUtil','LinkUtilDataVibrometer',LinkUtilDataVibrometer);
-  LinkUtilConfig:=ini.ReadString('LinkUtil','LinkUtilConfig',LinkUtilConfig);
-  LinkUtilStat:=ini.ReadString('LinkUtil','LinkUtilStat',LinkUtilStat);
-  LinkUtilImpulse:=ini.ReadString('LinkUtil','LinkUtilImpulse',LinkUtilImpulse);
-  LinkUtilTrial:=ini.ReadString('LinkUtil','LinkUtilTrial',LinkUtilTrial);
-  LinkUtilPower:=ini.ReadString('LinkUtil','LinkUtilPower',LinkUtilPower);
-  LinkUtilRoute:=ini.ReadString('LinkUtil','LinkUtilRoute',LinkUtilRoute);
-  LinkUtilRazgon:=ini.ReadString('LinkUtil','LinkUtilRazgon',LinkUtilRazgon);
-  LinkUtilDSP:=ini.ReadString('LinkUtil','LinkUtilDSP',LinkUtilDSP);
-  LinkUtilImage:=ini.ReadString('LinkUtil','LinkUtilImage',LinkUtilImage);
-  LinkUtilZAmerRMS:=ini.ReadString('LinkUtil','LinkUtilZAmerRMS',LinkUtilZAmerRMS);
-  LinkUtilTypeW:=ini.ReadString('LinkUtil','LinkUtilTypeW',LinkUtilTypeW);
-  LinkUtilTypeI:=ini.ReadString('LinkUtil','LinkUtilTypeI',LinkUtilTypeI);
-  LinkUtilTypeMPT:=ini.ReadString('LinkUtil','LinkUtilTypeMPT',LinkUtilTypeMPT);
-  LinkUtilVoltage:=ini.ReadString('LinkUtil','LinkUtilVoltage',LinkUtilVoltage);
-  LinkUtilCurrent:=ini.ReadString('LinkUtil','LinkUtilCurrent',LinkUtilCurrent);
-
-  ErrorInternalStr:=ini.ReadString('LinkUtil','ErrorInternalStr',ErrorInternalStr);
-  ErrorOkStr:=ini.ReadString('LinkUtil','ErrorOkStr',ErrorOkStr);
-  ErrorLoadHeaderRouteStr:=ini.ReadString('LinkUtil','ErrorLoadHeaderRouteStr',ErrorDeleteTmpFileStr);
-  ErrorLoadPointRouteStr:=ini.ReadString('LinkUtil','ErrorLoadPointRouteStr',ErrorLoadPointRouteStr);
-  ErrorLenNameRouteStr:=ini.ReadString('LinkUtil','ErrorLenNameRouteStr',ErrorLenNameRouteStr);
-  ErrorInitDbfFileStr:=ini.ReadString('LinkUtil','ErrorInitDbfFileStr',ErrorInitDbfFileStr);
-  ErrorFileRouteStr:=ini.ReadString('LinkUtil','ErrorFileRouteStr',ErrorFileRouteStr);
-  ErrorPointCRCStr:=ini.ReadString('LinkUtil','ErrorPointCRCStr',ErrorPointCRCStr);
-  ErrorRouteCRCStr:=ini.ReadString('LinkUtil','ErrorRouteCRCStr',ErrorRouteCRCStr);
-  ErrorLoadPointStr:=ini.ReadString('LinkUtil','ErrorLoadPointStr',ErrorLoadPointStr);
-  ErrorTmpFileRouteStr:=ini.ReadString('LinkUtil','ErrorTmpFileRouteStr',ErrorTmpFileRouteStr);
-  ErrorLenFreqStr:=ini.ReadString('LinkUtil','ErrorLenFreqStr',ErrorLenFreqStr);
-  ErrorValueFreqStr:=ini.ReadString('LinkUtil','ErrorValueFreqStr',ErrorValueFreqStr);
-  ErrorSearchPriborStr:=ini.ReadString('LinkUtil','ErrorSearchPriborStr',ErrorSearchPriborStr);
-  ErrorInitPortStr:=ini.ReadString('LinkUtil','ErrorInitPortStr',ErrorInitPortStr);
-  ErrorDataReadStr:=ini.ReadString('LinkUtil','ErrorDataReadStr',ErrorDataReadStr);
-  ErrorCreateTmpFileStr:=ini.ReadString('LinkUtil','ErrorCreateTmpFileStr',ErrorCreateTmpFileStr);
-  ErrorCRCStr:=ini.ReadString('LinkUtil','ErrorCRCStr',ErrorCRCStr);
-  ErrorClearDataStr:=ini.ReadString('LinkUtil','ErrorClearDataStr',ErrorClearDataStr);
-  ErrorPathIniFileStr:=ini.ReadString('LinkUtil','ErrorPathIniFileStr',ErrorPathIniFileStr);
-  ErrorIOIniFileStr:=ini.ReadString('LinkUtil','ErrorIOIniFileStr',ErrorIOIniFileStr);
-  ErrorDeleteTmpFileStr:=ini.ReadString('LinkUtil','ErrorDeleteTmpFileStr',ErrorDeleteTmpFileStr);
-  ErrorLinkStopingStr:=ini.ReadString('LinkUtil','ErrorLinkStopingStr',ErrorLinkStopingStr);
-  ErrorSearchRouteStr:=ini.ReadString('LinkUtil','ErrorSearchRouteStr',ErrorSearchRouteStr);
-  ErrorDeviceNotRespondedStr:=ini.ReadString('LinkUtil','ErrorDeviceNotRespondetStr',ErrorDeviceNotRespondedStr);
-  ErrorDownloadLinkListStr:=ini.ReadString('LinkUtil','ErrorDownloadLinkListStr',ErrorDownloadLinkListStr);
-  ErrorLinkListEmptyStr:=ini.ReadString('LinkUtil','ErrorLinkListEmptyStr',ErrorLinkListEmptyStr);
-  ErrorReadBreakUserStr:=ini.ReadString('LinkUtil','ErrorReadBreakUserStr',ErrorReadBreakUserStr);
-  ErrorSecondReadBreakUserStr:=ini.ReadString('LinkUtil','ErrorSecondReadBreakUserStr',ErrorSecondReadBreakUserStr);
-  ErrorCreateTempDirStr:=ini.ReadString('LinkUtil','ErrorCreateTempDirStr',ErrorCreateTempDirStr);
-  ErrorCreateTempFileStr:=ini.ReadString('LinkUtil','ErrorCreateTempFileStr',ErrorCreateTempFileStr);
-  ErrorCreateTempFileStr:=ini.ReadString('LinkUtil','ErrorProcessingDataStr',ErrorCreateTempFileStr);
-  ErrorFunctionReadingStr:=ini.ReadString('LinkUtil','ErrorFunctionReadingStr',ErrorFunctionReadingStr);
-  ErrorDataAlreadyReadingStr:=ini.ReadString('LinkUtil','ErrorDataAlreadyReadingStr',ErrorDataAlreadyReadingStr);
-  ErrorInitDriverLPTStr:=ini.ReadString('LinkUtil','ErrorInitDriverLPTStr',ErrorInitDriverLPTStr);
-  ErrorInitDriverUSBStr:=ini.ReadString('LinkUtil','ErrorInitDriverUSBStr',ErrorInitDriverUSBStr);
-  ErrorInitAddrLPTStr:=ini.ReadString('LinkUtil','ErrorInitAddrLPTStr',ErrorInitAddrLPTStr);
-  ErrorCreateClassStr:=ini.ReadString('LinkUtil','ErrorCreateClassStr',ErrorCreateClassStr);
-  ErrorClassAlreadyExistStr:=ini.ReadString('LinkUtil','ErrorClassAlreadyExistStr',ErrorClassAlreadyExistStr);
-  ErrorReadRouteFunctionStr:=ini.ReadString('LinkUtil','ErrorReadRouteFunctionStr',ErrorReadRouteFunctionStr);
-  ErrorTransRouteFunctionStr:=ini.ReadString('LinkUtil','ErrorTransRouteFunctionStr',ErrorTransRouteFunctionStr);
-  ErrorUnknownStr:=ini.ReadString('LinkUtil','ErrorUnknownStr',ErrorUnknownStr);
-
-  prDianaStr:=ini.ReadString('LinkUtil','prDianaStr',prDianaStr);
-  prKorsarStr:=ini.ReadString('LinkUtil','prKorsarStr',prKorsarStr);
-  prNiktaStr:=ini.ReadString('LinkUtil','prNiktaStr',prKorsarStr);
-  prR2000Str:=ini.ReadString('LinkUtil','prR2000Str',prR2000Str);
-  prTestSKStr:=ini.ReadString('LinkUtil','prTestSKStr',prTestSKStr);
-  prTestSKRev2Str:=ini.ReadString('LinkUtil','prTestSK2Str',prTestSKRev2Str);
-  prVik3Str:=ini.ReadString('LinkUtil','prVik3Str',prVik3Str);
-  prVik3Rev1Str:=ini.ReadString('LinkUtil','prVik3Rev1Str',prVik3Rev1Str);
-  prDiana8Str:=ini.ReadString('LinkUtil','prDiana8Str',prDiana8Str);
-  prDiana2Rev1Str:=ini.ReadString('LinkUtil','prDiana2Rev1Str',prDiana2Rev1Str);
-  prDiana2Rev2Str:=ini.ReadString('LinkUtil','prDiana2Rev2Str',prDiana2Rev2Str);
-  prDiana8Rev1Str:=ini.ReadString('LinkUtil','prDiana8Rev1Str',prDiana8Rev1Str);
-  prR400Str:=ini.ReadString('LinkUtil','prR400Str',prR400Str);
-  prKorsarROSStr:=ini.ReadString('LinkUtil','prKorsarROSStr',prKorsarROSStr);
-  prAR700Str:=ini.ReadString('LinkUtil','prAR700Str',prAR700Str);
-  prAR700Rev2Str:=ini.ReadString('LinkUtil','prAR700Rev2Str',prAR700Rev2Str);
-  prDianaSStr:=ini.ReadString('LinkUtil','prDianaSStr',prDianaSStr);
-  prGanimedStr:=ini.ReadString('LinkUtil','prGanimedStr',prGanimedStr);
-  prCLTesterStr:=ini.ReadString('LinkUtil','prCLTester',prCLTesterStr);
-  prAR200Str:=ini.ReadString('LinkUtil','prAR200',prAR200Str);
-  prAR100Str:=ini.ReadString('LinkUtil','prAR100',prAR100Str);
-  prBalansSKStr:=ini.ReadString('LinkUtil','prBalansSK',prBalansSKStr);
-  prVV2Str:=ini.ReadString('LinkUtil','prVV2Str',prVV2Str);
-  prViana2Str:=ini.ReadString('LinkUtil','prViana2Str',prViana2Str);
-  prUnknownStr:=ini.ReadString('LinkUtil','prUnknownStr',prUnknownStr);
-
-
-    ini.Destroy;
-end;
-*)
-
-
-initialization
-//    LoadLang();
 end.

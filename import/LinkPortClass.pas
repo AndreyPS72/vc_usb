@@ -2,9 +2,10 @@ unit LinkPortClass;
 
 {$MODE DelphiUnicode}{$CODEPAGE UTF8}{$H+}
 
-(*
+{$IFNDEF Work}
 {$OPTIMIZATION OFF, NOREGVAR, NOUNCERTAIN, NOSTACKFRAME, NOPEEPHOLE, NOLOOPUNROLL, NOTAILREC, NOORDERFIELDS, NOFASTMATH, NOREMOVEEMPTYPROCS, NOCSE, NODFA} //debug Для отладки
-*)
+{$ENDIF}
+
 
 interface
 uses LCLIntf, LCLType
@@ -13,6 +14,7 @@ uses LCLIntf, LCLType
 //    , ScktComp
     , LinkTypes
     , LinkParamsDefs
+    , ssockets
     ;
 
 
@@ -21,37 +23,38 @@ type
 
     public
         IsOpen: boolean;
+        PortState: TLinkResult;
 
     public
         constructor Create(); virtual;
         destructor Destroy; override;
 
-        function OpenPort(var aLinkParams: TLinkParameters): integer; virtual; { инициализация порта }
+        function OpenPort(var aLinkParams: TLinkParameters): TLinkResult; virtual; { инициализация порта }
         procedure ClosePort(); virtual;
 
         // Послать aSendBuf, затем принять aGetBuf
-		function SendGetBuffer(aSendBuf: pointer; aSendBufLen: LongWord;
-							  aGetBuf: pointer; aGetBufLen: LongWord): integer; virtual;
+		function SendGetBuffer(const aSendBuf: pointer; const aSendBufLen: LongWord;
+							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult; virtual;
 
         // Послать aCommand, затем принять aGetBuf
 		function SendCommandGetBuffer(var aCommand: TCommand;
-							  aGetBuf: pointer; aGetBufLen: LongWord): integer; virtual;
+							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult; virtual;
 
     private
         // Очистить приёмный буфер
 		procedure FlushRX(); virtual;
         // послать буфер
-		function SendBuffer(buf: pointer; Len: LongWord): integer; virtual;
+		function SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult; virtual;
         // принять буфер
-        function GetBuffer(buf: pointer; Len: longword): integer; virtual;
+        function GetBuffer(const buf: pointer; const Len: longword): TLinkResult; virtual;
         // Пауза между SendBuffer и GetBuffer для медленных интерфейсов
         procedure WaitPause(); virtual;
 
-        procedure SetCommand(aCommand: longword; aID: TID); virtual;
+        procedure SetCommand(const aCommand: longword; const aID: TID); virtual;
 
     private
-        function WaitIn(Count: Longword): boolean; virtual;
-        function WaitOut(Count: Longword): boolean; virtual;
+        function WaitIn(const Count: Longword): boolean; virtual;
+        function WaitOut(const Count: Longword): boolean; virtual;
 
 end;
 
@@ -63,17 +66,17 @@ type
         ComPort: TComm;
 
     private
-        function WaitIn(Count: Longword): boolean; override;
-        function WaitOut(Count: Longword): boolean; override;
+        function WaitIn(const Count: Longword): boolean; override;
+        function WaitOut(const Count: Longword): boolean; override;
 
     public
-        function OpenPort(var aLinkParams: TLinkParameters): integer; override;
+        function OpenPort(var aLinkParams: TLinkParameters): TLinkResult; override;
         procedure ClosePort(); override;
 
     private
 		procedure FlushRX(); override;
-		function SendBuffer(buf: pointer; Len: LongWord): integer; override;
-        function GetBuffer(buf: pointer; Len: longword): integer; override;
+		function SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult; override;
+        function GetBuffer(const buf: pointer; const Len: longword): TLinkResult; override;
         procedure WaitPause(); override;
 
 end;
@@ -87,15 +90,15 @@ type
         DLPortIO: TDLPrinterPortIO;
 
     public
-        function OpenPort(var aLinkParams: TLinkParameters): integer; override;
+        function OpenPort(var aLinkParams: TLinkParameters): TLinkResult; override;
         procedure ClosePort(); override;
 
-        function ReadByte(aAddr: word): Byte;
-        procedure WriteByte(aAddr: word; aByte: Byte);
+        function ReadByte(const aAddr: word): Byte;
+        procedure WriteByte(const aAddr: word; const aByte: Byte);
 
     private
-		function SendBuffer(buf: pointer; Len: LongWord): integer; override;
-        function GetBuffer(buf: pointer; Len: longword): integer; override;
+		function SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult; override;
+        function GetBuffer(const buf: pointer; const Len: longword): TLinkResult; override;
         procedure WaitPause(); override;
 
 end;
@@ -108,50 +111,49 @@ type
     private
     	ProtocolVersion: LongWord;
 
-        function UsbRead(buf: pointer; Len: integer): integer;
-        function UsbWrite(buf: pointer; Len: integer): integer;
+        function UsbRead(const buf: pointer; const Len: integer): TLinkResult;
+        function UsbWrite(const buf: pointer; const Len: integer): TLinkResult;
 
 
     public
         constructor Create(); override;
         destructor Destroy; override;
 
-        function OpenPort(var aLinkParams: TLinkParameters): integer; override;
+        function OpenPort(var aLinkParams: TLinkParameters): TLinkResult; override;
         procedure ClosePort(); override;
 
-		function SendCommandGetBuffer(var aCommand: TCommand;
-							  aGetBuf: pointer; aGetBufLen: LongWord): integer; override;
+		function SendCommandGetBuffer(var aCommand: TCommand; const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult; override;
 
     private
 		procedure FlushRX(); override;
-		function SendBuffer(buf: pointer; Len: LongWord): integer; override;
-        function GetBuffer(buf: pointer; Len: longword): integer; override;
+		function SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult; override;
+        function GetBuffer(const buf: pointer; const Len: longword): TLinkResult; override;
 
 end;
 
 
-(*
+
 type
     TEthernetLinkPort = class (TLinkPort)
 
     private
-        ClientSocket: TClientSocket;
-        EthernetDelay: Longword;
+        ClientSocket: TInetSocket;
+//        EthernetDelay: Longword;
 
     public
-        function OpenPort(var aLinkParams: TLinkParameters): integer; override;
+        constructor Create(); override;
+        function OpenPort(var aLinkParams: TLinkParameters): TLinkResult; override;
         procedure ClosePort(); override;
 
     private
-        function WaitIn(Count: Longword): boolean; override;
+        function WaitIn(const Count: Longword): boolean; override;
     private
 		procedure FlushRX(); override;
-		function SendBuffer(buf: pointer; Len: LongWord): integer; override;
-        function GetBuffer(buf: pointer; Len: longword): integer; override;
+		function SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult; override;
+        function GetBuffer(const buf: pointer; const Len: longword): TLinkResult; override;
 
-		procedure ClientSocketError(Sender: TObject; Socket: TCustomWinSocket; ErrorEvent: TErrorEvent; var ErrorCode: Integer);
 end;
-*)
+
 
 
 type
@@ -170,16 +172,15 @@ type
 
 
     public
-        function OpenPort(var aLinkParams: TLinkParameters): integer; override;
+        function OpenPort(var aLinkParams: TLinkParameters): TLinkResult; override;
         procedure ClosePort(); override;
 
-		function SendCommandGetBuffer(var aCommand: TCommand;
-							  aGetBuf: pointer; aGetBufLen: LongWord): integer; override;
+		function SendCommandGetBuffer(var aCommand: TCommand; const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult; override;
     private
-		function SendBuffer(buf: pointer; Len: LongWord): integer; override;
-        function GetBuffer(buf: pointer; Len: longword): integer; override;
+		function SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult; override;
+        function GetBuffer(const buf: pointer; const Len: longword): TLinkResult; override;
 
-        procedure SetCommand(aCommand: longword; aID: TID); override;
+        procedure SetCommand(const aCommand: longword; const aID: TID); override;
 
 		function GetFlashFileName(): UnicodeString; virtual;
 
@@ -196,9 +197,6 @@ uses SysUtils
     , LazFileUtils
     , LinkDefs
     , VCUSBHdr
-{$IFDEF WINDOWS}
-    , WinSock
-{$ENDIF}
     , LinkUtil
     ;
 
@@ -210,6 +208,7 @@ begin
 inherited Create();
 
 IsOpen:= False;
+PortState:=ErrorInitPort;
 
 end;
 
@@ -224,10 +223,10 @@ inherited;
 end;
 
 
-function TLinkPort.OpenPort(var aLinkParams: TLinkParameters): integer;
+function TLinkPort.OpenPort(var aLinkParams: TLinkParameters): TLinkResult;
 begin
-    Result := LinkResultOk;
-
+    PortState:=ErrorInitPort;
+    Exit(PortState);
 end;
 
 procedure TLinkPort.ClosePort;
@@ -236,54 +235,57 @@ begin
 IsOpen:= False;
 end;
 
-function TLinkPort.WaitIn(Count: Longword): boolean;
+function TLinkPort.WaitIn(const Count: Longword): boolean;
+begin
+Result := StopLink;
+end;
+
+function TLinkPort.WaitOut(const Count: Longword): boolean;
 begin
     Result := StopLink;
 end;
 
-function TLinkPort.WaitOut(Count: Longword): boolean;
+
+function TLinkPort.SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult;
 begin
-    Result := StopLink;
+
+    PortState:=ErrorUnknown;
+
+    if StopLink then
+    	PortState := ErrorLinkStoping;
+
+    Exit(PortState);
 end;
 
 
-function TLinkPort.SendBuffer(buf: pointer; Len: LongWord): integer;
+function TLinkPort.GetBuffer(const buf: pointer; const Len: longword): TLinkResult;
 begin
 
-    Result := ErrorUnknown;
-
+    PortState := ErrorUnknown;
     if StopLink then
-    	Result := ErrorLinkStoping;
+    	PortState := ErrorLinkStoping;
 
-end;
-
-
-function TLinkPort.GetBuffer(buf: pointer; Len: longword): integer;
-begin
-
-    Result := ErrorUnknown;
-    if StopLink then
-    	Result := ErrorLinkStoping;
-
+    Exit(PortState);
 end;
 
 
 
 // Послать aSendBuf, затем принять aGetBuf
-function TLinkPort.SendGetBuffer(aSendBuf: pointer; aSendBufLen: LongWord;
-							  aGetBuf: pointer; aGetBufLen: LongWord): integer;
+function TLinkPort.SendGetBuffer(const aSendBuf: pointer; const aSendBufLen: LongWord;
+							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult;
 begin
 
 	FlushRX();
 
-    Result := SendBuffer(aSendBuf, aSendBufLen);
+    PortState := SendBuffer(aSendBuf, aSendBufLen);
 
-    if Result <> LinkResultOk then
-    	Exit;
+    if PortState <> LinkResultOk then
+    	Exit(PortState);
 
     WaitPause();
 
-    Result := GetBuffer(aGetBuf, aGetBufLen);
+    PortState := GetBuffer(aGetBuf, aGetBufLen);
+    Exit(PortState);
 
 end;
 
@@ -291,17 +293,18 @@ end;
 
 // Послать aCommand, затем принять aGetBuf
 function TLinkPort.SendCommandGetBuffer(var aCommand: TCommand;
-							  aGetBuf: pointer; aGetBufLen: LongWord): integer;
+							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult;
 begin
 
-Result := SendGetBuffer(@aCommand, szTCommand, aGetBuf, aGetBufLen);
+PortState := SendGetBuffer(@aCommand, szTCommand, aGetBuf, aGetBufLen);
+Exit(PortState);
 
 end;
 
 
 
 
-procedure TLinkPort.SetCommand(aCommand: longword; aID: TID);
+procedure TLinkPort.SetCommand(const aCommand: longword; const aID: TID);
 begin
 
 end;
@@ -655,10 +658,18 @@ end;
 
 
 constructor TUsbLinkPort.Create();
+var res: integer;
 begin
     inherited;
 
-    InitUSB();
+    res := InitUSB();
+    if res = S_DRIVER_NOT_FOUND then begin
+       PortState:=ErrorNoLibUSB;
+    end else
+    if res = S_FALSE then begin
+       PortState:=ErrorIncorrectLibUSBVersion;
+    end else
+       PortState:=LinkResultOk;
 
     ProtocolVersion := 0;
 
@@ -675,20 +686,21 @@ begin
 end;
 
 
-function TUsbLinkPort.OpenPort(var aLinkParams: TLinkParameters): integer;
+function TUsbLinkPort.OpenPort(var aLinkParams: TLinkParameters): TLinkResult;
 begin
-    Result := inherited OpenPort(aLinkParams);
+    PortState := inherited OpenPort(aLinkParams);
 
     try
 
         if VCUSBInit() = S_OK then begin
-        	Result := LinkResultOk;
-            IsOpen:= true;
+           PortState:=LinkResultOk;
+           IsOpen:= true;
         end else begin
-            result := ErrorInitDriverUSB;
+            PortState := ErrorFindDeviceUSB;
         end;
     except
     end;
+    Exit(PortState);
 
 end;
 
@@ -710,25 +722,25 @@ begin
 end;
 
 
-function TUsbLinkPort.UsbRead(buf: pointer; Len: integer): integer;
+function TUsbLinkPort.UsbRead(const buf: pointer; const Len: integer): TLinkResult;
 var
     buf_tmp: array[1..64] of byte;
     cbCount: DWORD;
 begin
-    result := ErrorUnknown;
+    PortState := ErrorUnknown;
 
     if (ProtocolVersion >= 201) then begin
         if VCUSBRead(Buf, Len, cbCount, DEFAULT_TIMEOUT) <> S_OK then
-        	Exit;
+        	Exit(PortState);
 
     end else begin
 
         if (len div 64) > 0 then begin
             if VCUSBRead(Buf, (Len div 64) * 64, cbCount, DEFAULT_TIMEOUT) <> S_OK then
-            	Exit;
+            	Exit(PortState);
             if StopLink then begin
-            	result := ErrorLinkStoping;
-                exit;
+            	PortState := ErrorLinkStoping;
+            	Exit(PortState);
             end;
         end;
         FillChar(buf_tmp, 64, 0);
@@ -736,48 +748,51 @@ begin
             if (ProtocolVersion = 0) then begin
                 // Может это новый прибор (>2.00) с невыровненным ответом ?
                 if VCUSBRead(Buf, Len, cbCount, DEFAULT_TIMEOUT) <> S_OK then
-                    Exit;
+                  	Exit(PortState);
             end
-            else Exit;
+            else
+        	     Exit(PortState);
         end else
             move(buf_tmp, PArrByte(Buf)^[(Len div 64) * 64 + 1], len mod 64);
     end;
 
-    result := LinkResultOk;
+    PortState := LinkResultOk;
+    Exit(PortState);
 end;
 
 
 
-function TUsbLinkPort.UsbWrite(buf: pointer; Len: integer): integer;
+function TUsbLinkPort.UsbWrite(const buf: pointer; const Len: integer): TLinkResult;
 var
     buf_tmp: array[1..64] of byte;
     cbCount: DWORD;
 begin
-    result := ErrorUnknown;
+    PortState := ErrorUnknown;
 
     if (ProtocolVersion >= 201) then begin
         if VCUSBWrite(Buf, Len, cbCount, DEFAULT_TIMEOUT) <> S_OK then begin
-        	Exit;
+   	       Exit(PortState);
         end;
     end else begin
         if (len div 64) > 0 then begin
             if VCUSBWrite(Buf, (Len div 64) * 64, cbCount, DEFAULT_TIMEOUT) <> S_OK then begin
-            	Exit;
+        	       Exit(PortState);
             end;
             if StopLink then begin
-            	result := ErrorLinkStoping;
-                exit;
+            	PortState := ErrorLinkStoping;
+        	       Exit(PortState);
             end;
         end;
         FillChar(buf_tmp, 64, 0);
         move(PArrByte(Buf)^[(Len div 64) * 64 + 1], buf_tmp, len mod 64);
         if VCUSBWrite(@buf_tmp, 64, cbCount, DEFAULT_TIMEOUT) <> S_OK then begin
-        	Exit;
+ 	       Exit(PortState);
         end;
 
     end;
 
-    Result := LinkResultOk;
+    PortState := LinkResultOk;
+    Exit(PortState);
 end;
 
 
@@ -815,122 +830,140 @@ end;
 
 
 
-function TUsbLinkPort.SendBuffer(buf: pointer; Len: LongWord): integer;
+function TUsbLinkPort.SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult;
 begin
 
-	Result:=inherited SendBuffer(buf, Len);
+	PortState:=inherited SendBuffer(buf, Len);
 
     if StopLink then
-        Exit;
+        Exit(PortState);
 
     try
 
-        Result := UsbWrite(Buf, Len);
+        PortState := UsbWrite(Buf, Len);
 
     except
     end;
 
+    Exit(PortState);
+
 end;
 
-function TUsbLinkPort.GetBuffer(buf: pointer; Len: longword): integer;
+function TUsbLinkPort.GetBuffer(const buf: pointer; const Len: longword): TLinkResult;
 begin
 
-	Result:=inherited GetBuffer(buf, Len);
+	PortState:=inherited GetBuffer(buf, Len);
 
     if StopLink then
-        Exit;
+          Exit(PortState);
 
     try
 
         if UsbRead(Buf, Len) <> LinkResultOk then begin
             if StopLink then
-            	result := ErrorLinkStoping
+            	PortState := ErrorLinkStoping
             else
-            	result := ErrorDeviceNotResponded;
-            exit;
+            	PortState := ErrorDeviceNotResponded;
+            Exit(PortState);
         end;
 
         if CalcCRC(Buf^, Len - 2) <> ((PArrByte(Buf)^[Len - 1]) + PArrByte(Buf)^[Len] shl 8) then
-            result := ErrorCRC
+            PortState := ErrorCRC
         else
-        	result := LinkResultOk;
+        	PortState := LinkResultOk;
 
     except
     end;
 
+    Exit(PortState);
 end;
 
 
 
 
-function TUsbLinkPort.SendCommandGetBuffer(var aCommand: TCommand;
-  aGetBuf: pointer; aGetBufLen: LongWord): integer;
+function TUsbLinkPort.SendCommandGetBuffer(var aCommand: TCommand; const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult;
 begin
 
 if aCommand.Command <> cmdTestPribor then begin
-   Result := inherited SendCommandGetBuffer(aCommand, aGetBuf, aGetBufLen);
+   PortState := inherited SendCommandGetBuffer(aCommand, aGetBuf, aGetBufLen);
 end else begin
 
     ProtocolVersion := 0; // Эта команда обязательно использует Режим USB 1.1 = добить пакет до 64 байт
-    Result := inherited SendCommandGetBuffer(aCommand, aGetBuf, szTInfoPribor);
-    if Result = LinkResultOk then
+    PortState := inherited SendCommandGetBuffer(aCommand, aGetBuf, szTInfoPribor);
+    if PortState = LinkResultOk then
         ProtocolVersion:= PInfoPribor(aGetBuf)^.Protokol;
-end;
 
 end;
+Exit(PortState);
+
+end;
 
 
 
-(*
+
 //function IsUserAnAdmin():boolean; external 'shell32' name 'IsUserAnAdmin';
 
 
 { TEthernetLinkPort }
 
+const DefaultReadTimeout = 100; // мс
 
+(*
 procedure TEthernetLinkPort.ClientSocketError(Sender: TObject; Socket: TCustomWinSocket; ErrorEvent: TErrorEvent; var ErrorCode: Integer);
 begin
 ErrorCode:=0;
 
 end;
+*)
 
 
-
-function TEthernetLinkPort.OpenPort(var aLinkParams: TLinkParameters): integer;
-var opt: ULONG;
+constructor TEthernetLinkPort.Create();
 begin
-    Result := inherited OpenPort(aLinkParams);
+    inherited;
 
-	EthernetDelay := aLinkParams.EthDelay;
+    ClientSocket:= nil;
+    PortState:=LinkResultOk;
+end;
 
-    Result := ErrorInitPort;
+
+
+function TEthernetLinkPort.OpenPort(var aLinkParams: TLinkParameters): TLinkResult;
+//var opt: Longword;
+begin
+    PortState := inherited OpenPort(aLinkParams);
+
+//	EthernetDelay := aLinkParams.EthDelay;
+
+    PortState := ErrorInitPort;
     try
-        if (ClientSocket = nil) then begin
-            ClientSocket := TClientSocket.Create(nil);
-            ClientSocket.OnError := ClientSocketError;
-        end else
-            ClientSocket.Active := False;
 
-        ClientSocket.Address := aLinkParams.IP;
-        ClientSocket.Port := aLinkParams.EthernetPort; // 21173
+
+        if (ClientSocket = nil) then begin
+            ClientSocket := TInetSocket.Create(aLinkParams.IP, aLinkParams.EthernetPort, aLinkParams.EthDelay); // Port 21173
+//            ClientSocket.OnError := ClientSocketError;
+        end;
+
         try
 
-            ClientSocket.Active := True;
-
+            ClientSocket.IOTimeout:=DefaultReadTimeout;
+            ClientSocket.SocketOptions := [soReuseAddr];
+(*
 			opt := 1;
 			setsockopt(ClientSocket.Socket.SocketHandle, IPPROTO_TCP, TCP_NODELAY, @opt, sizeof(opt));
 
 			opt := 1;
 			setsockopt(ClientSocket.Socket.SocketHandle, SOL_SOCKET, SO_REUSEADDR, @opt, sizeof(opt));
-
+*)
             DelayWithSleep(1);
 
             IsOpen:= true;
-            result := LinkResultOk;
+            PortState := LinkResultOk;
         except
         end;
     except
     end;
+
+    Exit(PortState);
 
 end;
 
@@ -942,9 +975,8 @@ begin
 
         try
             if (ClientSocket <> nil) then begin
-                ClientSocket.Active := False;
+                FreeAndNil(ClientSocket);
                 DelayWithSleep(1);
-                ClientSocket.Destroy;
             end;
         except
         end;
@@ -960,111 +992,119 @@ var tmpbufflush: array[0..1024 - 1] of byte;
 procedure TEthernetLinkPort.FlushRX();
 var lenrx: integer;
 begin
-
+(*
     if StopLink then
     	Exit;
 
+    ClientSocket.IOTimeout:=0;
     Application.ProcessMessages();
-    lenrx := ClientSocket.Socket.ReceiveLength;
+    lenrx := ClientSocket.Handler.BytesAvailable();
     while lenrx > 0 do begin
         if lenrx > sizeof(tmpbufflush) then
             lenrx := sizeof(tmpbufflush);
-        ClientSocket.Socket.ReceiveBuf(tmpbufflush, lenrx);
-        lenrx := ClientSocket.Socket.ReceiveLength;
+        ClientSocket.Read(tmpbufflush, lenrx);
+        lenrx := ClientSocket.Handler.BytesAvailable();
         Application.ProcessMessages();
         if StopLink then begin
-            Exit;
+            break;
         end;
     end;
+    ClientSocket.IOTimeout:=DefaultReadTimeout;
+*)
 end;
 
 
-function TEthernetLinkPort.SendBuffer(buf: pointer;
-  Len: LongWord): integer;
+function TEthernetLinkPort.SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult;
 begin
 
-	Result:=inherited SendBuffer(buf, Len);
+	PortState:=inherited SendBuffer(buf, Len);
 
     if StopLink then
-        Exit;
+        Exit(PortState);
 
     try
-        ClientSocket.Socket.SendBuf(Buf^, Len);
+        ClientSocket.Write(Buf^, Len);
 
-        result := LinkResultOk;
+        PortState := LinkResultOk;
     except
     end;
 
+    Exit(PortState);
+
 end;
 
 
 
-function TEthernetLinkPort.GetBuffer(buf: pointer; Len: longword): integer;
+function TEthernetLinkPort.GetBuffer(const buf: pointer; const Len: longword): TLinkResult;
 begin
 
-	Result:=inherited GetBuffer(buf, Len);
+	PortState:=inherited GetBuffer(buf, Len);
 
     if StopLink then
-        Exit;
+        Exit(PortState);
 
     try
 
-        WaitIn(Len);
+//        WaitIn(Len);
         if StopLink then begin
-            result := ErrorLinkStoping;
-            Exit;
+            PortState := ErrorLinkStoping;
+            Exit(PortState);
         end;
 
-        if ClientSocket.Socket.ReceiveBuf(buf^, Len) < Integer(Len) then begin
+        if ClientSocket.Read(buf^, Len) < Integer(Len) then begin
             if StopLink then
-            	result := ErrorLinkStoping;
-            Exit;
+            	PortState := ErrorLinkStoping;
+            Exit(PortState);
         end;
 
 
         if CalcCRC(Buf^, Len - 2) <> ((PArrByte(Buf)^[Len - 1]) + PArrByte(Buf)^[Len] shl 8) then
-            result := ErrorCRC
+            PortState := ErrorCRC
         else
-        	result := LinkResultOk;
+        	PortState := LinkResultOk;
 
     except
     end;
 
+    Exit(PortState);
 end;
 
 
 
 
-function TEthernetLinkPort.WaitIn(Count: Longword): boolean;
+function TEthernetLinkPort.WaitIn(const Count: Longword): boolean;
 var
-    First, Now: Longword;
+    First, Now: QWord;
+    len: integer;
 begin
     Result := inherited WaitIn(Count);
     if Result then
         Exit;
-
+(*
 	try
-        First := GetTickCount;
+        First := GetTResultickCount64();
         Now := First;
     	Application.ProcessMessages();
-        while (ClientSocket.Socket.ReceiveLength < Integer(Count)) and
+        len:=ClientSocket.Handler.BytesAvailable();
+        while (len < Integer(Count)) and
             (Now<(First + EthernetDelay)) and
             (First <= Now) do begin
             if StopLink then begin
                 Exit;
             end;
             DelayWithSleep(1);
-            Now := GetTickCount;
+            len:=ClientSocket.Handler.BytesAvailable();
+            Now := GetTickCount64();
         end;
 
-        if ClientSocket.Socket.ReceiveLength >= Integer(Count) then begin
+        if ClientSocket.Handler.BytesAvailable() >= Integer(Count) then begin
         	Result := True;
         end;
     except
     end;
-
-end;
 *)
+end;
+
 
 
 
@@ -1074,13 +1114,13 @@ end;
 
 { TFileLinkPort }
 
-function TFileLinkPort.OpenPort(var aLinkParams: TLinkParameters): integer;
+function TFileLinkPort.OpenPort(var aLinkParams: TLinkParameters): TLinkResult;
 begin
 
     if IsOpen then
     	ClosePort();
 
-    Result := inherited OpenPort(aLinkParams);
+    PortState := inherited OpenPort(aLinkParams);
 
     FlashDirName:= aLinkParams.FlashDirName;
     FlashFilePos:= 0;
@@ -1088,6 +1128,7 @@ begin
     FlashFileHandle := -1;
     Command:= 0;
 
+    Exit(PortState);
 end;
 
 
@@ -1125,7 +1166,7 @@ if FlashFileHandle > 0 then
 
 FlashFileName := GetFlashFileName();
 
-FlashFileHandle := FileOpen(FlashFileName, fmOpenRead or fmShareDenyNone);
+FlashFileHandle := Integer(FileOpen(FlashFileName, fmOpenRead or fmShareDenyNone));
 
 FlashFilePos:= 0;
 
@@ -1134,13 +1175,13 @@ end;
 
 
 
-function TFileLinkPort.GetBuffer(buf: pointer; Len: longword): integer;
+function TFileLinkPort.GetBuffer(const buf: pointer; const Len: longword): TLinkResult;
 begin
 
-	Result:=inherited GetBuffer(buf, Len);
+	PortState:=inherited GetBuffer(buf, Len);
 
     if StopLink then
-        Exit;
+        Exit(PortState);
 
     try
 
@@ -1150,52 +1191,38 @@ begin
 
         if FileRead(FlashFileHandle, buf^, Len) < Integer(Len) then begin
             if StopLink then
-            	result := ErrorLinkStoping;
-            Exit;
+            	PortState := ErrorLinkStoping;
+            Exit(PortState);
         end;
         FlashFilePos := FlashFilePos + Len;
 
 
         if CalcCRC(Buf^, Len - 2) <> ((PArrByte(Buf)^[Len - 1]) + PArrByte(Buf)^[Len] shl 8) then
-            result := ErrorCRC
+            PortState := ErrorCRC
         else
-        	result := LinkResultOk;
+        	PortState := LinkResultOk;
 
     except
     end;
 
+    Exit(PortState);
 end;
 
 
-function TFileLinkPort.SendBuffer(buf: pointer; Len: LongWord): integer;
+function TFileLinkPort.SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult;
 begin
 
-	result := LinkResultOk;
+	PortState := LinkResultOk;
 
-    // только чтение из файла
-(*
-	Result:=inherited SendBuffer(buf, Len);
+    // из файла возможно только чтение
 
-    if StopLink then
-        Exit;
+Exit(PortState);
 
-    try
-
-    	CheckFileOpened();
-
-        FlashFilePos:=FileSeek(FlashFileHandle, FlashFilePos, 0);
-        FileWrite(FlashFileHandle, Buf^, Len);
-        FlashFilePos := FlashFilePos + Len;
-
-        result := LinkResultOk;
-    except
-    end;
-*)
 end;
 
 
 
-procedure TFileLinkPort.SetCommand(aCommand: longword; aID: TID);
+procedure TFileLinkPort.SetCommand(const aCommand: longword; const aID: TID);
 begin
   inherited;
 
@@ -1221,16 +1248,17 @@ end;
 
 // Послать aCommand, затем принять aGetBuf
 function TFileLinkPort.SendCommandGetBuffer(var aCommand: TCommand;
-							  aGetBuf: pointer; aGetBufLen: LongWord): integer;
+							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult;
 begin
 
 if aCommand.Command = cmdReadData then begin
-    if (aCommand.Param1dop<>$FF)   then SetCommand(cmdReadData, (TID(aCommand.Param1dop) SHL 16) OR TID(aCommand.Param2))
-                        else SetCommand(cmdReadData, TID(aCommand.Param2));
+    if (aCommand.Param1dop<>$FF) then SetCommand(cmdReadData, (TID(aCommand.Param1dop) SHL 16) OR TID(aCommand.Param2))
+                                 else SetCommand(cmdReadData, TID(aCommand.Param2));
 end
     else SetCommand(aCommand.Command, 0);
 
-Result := inherited SendCommandGetBuffer(aCommand, aGetBuf, aGetBufLen);
+PortState := inherited SendCommandGetBuffer(aCommand, aGetBuf, aGetBufLen);
+Exit(PortState);
 
 end;
 
