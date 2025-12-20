@@ -12,19 +12,19 @@ interface
 
 uses
     LCLIntf, LCLType, StdCtrls
+    , SysUtils
     ;
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana4Part(f: integer; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana4Part(f: THandle; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
 
 // Для простого файла замера
 function DoImportViana4(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 
 
 implementation
-uses SysUtils
-     , Math
+uses Math
      , Defs
      , ZamHdr
      , ImportDefs
@@ -54,7 +54,7 @@ var Export_Table_PhaseShift: T_Table_PhaseShift;
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana4Part(f: integer; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana4Part(f: THandle; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
 
 var
   status: T_DC_Status ;
@@ -445,7 +445,7 @@ end;
 // Для простого файла замера
 function DoImportViana4(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
-  f: integer;
+  f: THandle;
 begin
 
   Result:=0;
@@ -455,8 +455,8 @@ try
 
   if not FileExistsUTF8(FileName) then Exit;
 
-  f:=Integer(FileOpen(FileName,fmOpenRead or fmShareDenyWrite));
-  if f<=0 then
+  f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
+  if f=THandle(-1) then
     Exit;
 
   Result:=DoImportViana4Part(F, 0, 0, '', SrcList);

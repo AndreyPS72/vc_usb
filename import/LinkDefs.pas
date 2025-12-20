@@ -13,7 +13,7 @@ var
   FlashEnabled     : boolean   = false; //флаг, разрешаюший меню програмирования flash прибора
   ClearDataEnabled : boolean   = false;
 
-  hFileSave        : integer;
+  hFileSave        : THandle   = 0;
   Eeprom           : array[1..4096] of byte;  //буфер под eeprom
   EepromOffset     : integer;                 //вспомогательная переменная для считывания eeprom
 

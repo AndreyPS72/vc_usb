@@ -16,6 +16,7 @@ uses
   , StdCtrls
   , ImportDefs
   , LinkTypes
+  , SysUtils
   ;
 
 (*
@@ -96,12 +97,11 @@ end;
 *)
 
 function ImportKorsarM(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
-function TransPointDiana2MRev2(f:integer; Hdr:THdr; Table:THdrTable; offset:TInt4): PBufOneRec;
+function TransPointDiana2MRev2(f:THandle; Hdr:THdr; Table:THdrTable; offset:TInt4): PBufOneRec;
 
 
 implementation
-uses SysUtils
-    , DEFS
+uses DEFS
     , LinkUtil
     , NEWDateTime
     , Zamhdr
@@ -117,7 +117,7 @@ Type
   PArrBuf   = ^TArrBuf;
   TArrBuf   = array [1..20000000] of smallint;
 
-function TransPointDiana2MRev2(f:integer; Hdr:THdr; Table:THdrTable; offset:TInt4):PBufOneRec;
+function TransPointDiana2MRev2(f:THandle; Hdr:THdr; Table:THdrTable; offset:TInt4):PBufOneRec;
 var
   k : integer;
   flag: Boolean;
@@ -197,7 +197,7 @@ end;
 
 function ImportKorsarM(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
-  f,i,next,k : integer;
+  i,next,k : integer;
   Rec, Rec2: PBufOneRec;
   Hdr : THdr;
   Table : THdrTable;
@@ -214,13 +214,14 @@ var
   Hour, Min, Sec, MSec: Word;
 
   flag: boolean;
+  f: THandle;
 
 begin
   result:=0;
   if not Assigned(SrcList) then Exit;
 
-  f:=Integer(FileOpen(FileName,fmOpenRead));
-  if f<=0 then
+  f:=FileOpen(FileName,fmOpenRead);
+  if f=THandle(-1) then
 	Exit;
 
   FileRead(f,Hdr,SizeOf(Hdr));

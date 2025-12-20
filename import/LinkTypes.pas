@@ -75,7 +75,7 @@ Const
         // param1    -   тип
         // param2    -   ID low16
         // param1dop -   ID high16 (0x00 или 0xFF - не используется, то есть =0)
-        // param2dop -   0 - инфо по блокам,1.. - номер блока
+        // param2dop -   0 - инфо по блокам, 1.. - номер блока
   cmdReadData         = 2;
 
 //notused  cmdWriteData        = 3; //записать блок данных
@@ -93,15 +93,14 @@ Const
         // param2dop - 0 число замеров, 1..-номер замера по порядку от 1 до числа замеров
   cmdReadListZamer    = 9;
   
-  cmdReadRoute        = 10;
 
 
-        // загрузить маршрут
         // param1    - 0 - инфо, 1 - дата; 2 - save
         // param2    - 0 - маршрут, 1..-номер точки маршрута
         // param1dop - 0
-        // param2dop - 0
-  cmdWriteRoute       = 11;
+        // param2dop - 0 - инфо по блокам, 1.. - номер блока
+  cmdReadRoute        = 10; // записать имя маршрута для выгрузки в прибор
+  cmdWriteRoute       = 11; // загрузить маршрут в прибор
 
         //очистить данные
         // param1    - CountSector; //общее число секторов flash

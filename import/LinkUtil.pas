@@ -187,7 +187,8 @@ var
   s : AnsiString;
 begin
   s:=AnsiString(PAnsiChar(buf));
-  result:=Trim(CP1251ToUTF8(s));
+  result:=CP1251ToUTF8(s);
+  result:=Trim(result);
 end;
 
 

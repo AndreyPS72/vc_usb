@@ -12,20 +12,20 @@ interface
 
 uses
   LCLIntf, LCLType, StdCtrls
+  , SysUtils
   ;
 
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana1Part(f: integer; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana1Part(f: THandle; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
 
 // Для простого файла замера
 function DoImportViana1(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 
 
 implementation
-uses SysUtils
-     , Math
+uses Math
      , Defs
      , ZamHdr
      , ImportDefs
@@ -51,7 +51,7 @@ var vMSP: TMeasSigParams; // Структура большая, в стек не
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana1Part(f: integer; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana1Part(f: THandle; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
 
 var
   status: T_DC_Status ;
@@ -333,7 +333,7 @@ end;
 // Для простого файла замера
 function DoImportViana1(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
-  f: integer;
+  f: THandle;
 begin
 
   Result:=0;
@@ -348,8 +348,8 @@ try
      Exit;
   end;
 
-  f:=Integer(FileOpen(FileName,fmOpenRead or fmShareDenyWrite));
-  if f<=0 then begin
+  f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
+  if f=THandle(-1) then begin
     Exit;
   end;
 

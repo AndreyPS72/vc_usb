@@ -235,7 +235,7 @@ end;
 
 function DoImportVV2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
-  f: integer;
+  f: THandle;
 begin
 
   Result:=0;
@@ -245,8 +245,8 @@ try
 
   if not FileExistsUTF8(FileName) then Exit;
 
-  f:=Integer(FileOpen(FileName,fmOpenRead or fmShareDenyWrite));
-  if f<=0 then
+  f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
+  if f=THandle(-1) then
     Exit;
 
   Result:=DoImportVV2Part(F, 0, 0, '', SrcList);

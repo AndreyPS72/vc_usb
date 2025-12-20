@@ -108,11 +108,15 @@
 
 unit Zamhdr;
 
-{$MODE Delphi}
+{$A-} { На всякий случай убрать выравнивание }
+
+{$MODE DelphiUnicode}
 {$CODEPAGE UTF8}
 {$H+}
 
-{$A-} { На всякий случай убрать выравнивание }
+{$IFNDEF Work}
+{$OPTIMIZATION OFF, NOREGVAR, NOUNCERTAIN, NOSTACKFRAME, NOPEEPHOLE, NOLOOPUNROLL, NOTAILREC, NOORDERFIELDS, NOFASTMATH, NOREMOVEEMPTYPROCS, NOCSE, NODFA} //debug Для отладки
+{$ENDIF}
 
 interface
 

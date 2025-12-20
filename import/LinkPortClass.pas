@@ -1,6 +1,8 @@
 unit LinkPortClass;
 
-{$MODE DelphiUnicode}{$CODEPAGE UTF8}{$H+}
+{$MODE DelphiUnicode}
+{$CODEPAGE UTF8}
+{$H+}
 
 {$IFNDEF Work}
 {$OPTIMIZATION OFF, NOREGVAR, NOUNCERTAIN, NOSTACKFRAME, NOPEEPHOLE, NOLOOPUNROLL, NOTAILREC, NOORDERFIELDS, NOFASTMATH, NOREMOVEEMPTYPROCS, NOCSE, NODFA} //debug Для отладки
@@ -165,13 +167,14 @@ type
         FlashFileID: LongWord;
         Command: LongWord;
 
-		FlashFileHandle: Integer;
+		FlashFileHandle: THandle;
 
     private
         procedure CheckFileOpened();
 
 
     public
+        constructor Create(); override;
         function OpenPort(var aLinkParams: TLinkParameters): TLinkResult; override;
         procedure ClosePort(); override;
 
@@ -1114,20 +1117,39 @@ end;
 
 { TFileLinkPort }
 
+
+constructor TFileLinkPort.Create();
+begin
+    inherited;
+
+    FlashDirName:='';
+    FlashFilePos:=0;
+    FlashFileID:=0;
+    Command:=0;
+
+	FlashFileHandle:= 0;
+
+    PortState:=LinkResultOk;
+end;
+
+
+
+
 function TFileLinkPort.OpenPort(var aLinkParams: TLinkParameters): TLinkResult;
 begin
 
     if IsOpen then
     	ClosePort();
 
-    PortState := inherited OpenPort(aLinkParams);
+    inherited OpenPort(aLinkParams);
 
     FlashDirName:= aLinkParams.FlashDirName;
     FlashFilePos:= 0;
     FlashFileID:= 0;
-    FlashFileHandle := -1;
+    FlashFileHandle := 0;
     Command:= 0;
 
+    PortState :=LinkResultOk;
     Exit(PortState);
 end;
 
@@ -1141,7 +1163,7 @@ begin
             end;
         except
         end;
-        FlashFileHandle := -1;
+        FlashFileHandle := 0;
 
   inherited;
 
@@ -1166,7 +1188,9 @@ if FlashFileHandle > 0 then
 
 FlashFileName := GetFlashFileName();
 
-FlashFileHandle := Integer(FileOpen(FlashFileName, fmOpenRead or fmShareDenyNone));
+FlashFileHandle := FileOpen(FlashFileName, fmOpenRead or fmShareDenyNone);
+if FlashFileHandle = THandle(-1) then
+   FlashFileHandle :=0;
 
 FlashFilePos:= 0;
 
@@ -1234,7 +1258,7 @@ begin
             end;
         except
         end;
-        FlashFileHandle := -1;
+        FlashFileHandle := 0;
 
         Command := aCommand;
         FlashFileID := aID;
