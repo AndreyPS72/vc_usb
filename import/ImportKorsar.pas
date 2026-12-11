@@ -12,11 +12,9 @@ unit ImportKorsar;
 interface
 
 uses
-  LCLIntf, LCLType
-  , StdCtrls
+    SysUtils, LCLIntf, LCLType, StdCtrls
   , ImportDefs
   , LinkTypes
-  , SysUtils
   ;
 
 (*
@@ -97,7 +95,7 @@ end;
 *)
 
 function ImportKorsarM(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
-function TransPointDiana2MRev2(f:THandle; Hdr:THdr; Table:THdrTable; offset:TInt4): PBufOneRec;
+function TransPointDiana2MRev2(f:SysUtils.THandle; Hdr:THdr; Table:THdrTable; offset:TInt4): PBufOneRec;
 
 
 implementation
@@ -117,7 +115,7 @@ Type
   PArrBuf   = ^TArrBuf;
   TArrBuf   = array [1..20000000] of smallint;
 
-function TransPointDiana2MRev2(f:THandle; Hdr:THdr; Table:THdrTable; offset:TInt4):PBufOneRec;
+function TransPointDiana2MRev2(f:SysUtils.THandle; Hdr:THdr; Table:THdrTable; offset:TInt4):PBufOneRec;
 var
   k : integer;
   flag: Boolean;
@@ -134,56 +132,58 @@ begin
     begin
       FileSeek(f,Table.Offset+offset,0);
       FileRead(f,TableVibration,sizeof(TableVibration));
-      flag:=CheckCRC(TableVibration,SizeOf(TableVibration),TableVibration.CRC);
+      if CheckCRC(TableVibration,SizeOf(TableVibration),TableVibration.CRC) = False then
+         Exit;
       FileSeek(f,TableVibration.OffT+offset,0);
 
       buf:=GetMem(TableVibration.LenT);
 
       FileRead(f,buf^,TableVibration.LenT);
       CreateRec(Rec);
-      Rec.Tip:=TableVibration.Tip;
+      Rec^.Tip:=TableVibration.Tip;
 
       case TableVibration.EdIzm of
-          4: begin Rec.EdIzm := eiAcceleration; end;// Ускорение, м/с2
-          2: begin Rec.EdIzm := eiVelocity;     end;// Скорость, мм/с
-          1: begin Rec.EdIzm := eiDisplacement; end;// Перемещение, мкм
-         16: begin Rec.EdIzm := eiVolt; Rec.IsStamper:=True; end;// Вольты, В
-         32: begin Rec.EdIzm := eiAmper; end;// Амперы, А
-       1024: begin Rec.EdIzm := eiForce; end;// ньютоны
+          4: begin Rec^.EdIzm := eiAcceleration; end;// Ускорение, м/с2
+          2: begin Rec^.EdIzm := eiVelocity;     end;// Скорость, мм/с
+          1: begin Rec^.EdIzm := eiDisplacement; end;// Перемещение, мкм
+         16: begin Rec^.EdIzm := eiVolt; Rec^.IsStamper:=True; end;// Вольты, В
+         32: begin Rec^.EdIzm := eiAmper; end;// Амперы, А
+       1024: begin Rec^.EdIzm := eiForce; end;// ньютоны
       end;
 
       DT:=UnpackDateTimeToDT(Hdr.DateTime);
       DecodeDate(DT,Year, Month, Day);
       DecodeTime(DT,Hour, Min, Sec, MSec);
 
-      Rec.ZDate[0]:=Day;
-      Rec.ZDate[1]:=Month;
-      Rec.ZDate[2]:=(Year mod 100)+2000;
-      Rec.ZTime[0]:=Hour;
-      Rec.ZTime[1]:=Min;
-      Rec.ZTime[2]:=Sec;
-      Rec.Option:=0;
+      Rec^.DT:= EncodeDate((Year mod 100)+2000, Month, Day) +
+                EncodeTime(Hour, Min, Sec, 0);
 
-      Rec.AllX:=TableVibration.AllX;
-      if Rec.Tip=ztSignal then Rec.dX:=TableVibration.dX/1000
-                          else Rec.dX:=TableVibration.dX;
+      Rec^.Option:=0;
 
-      Rec.X0:=0;
-      Rec.XN:=Rec.AllX*Rec.dX-Rec.dX;
+      Rec^.AllX:=TableVibration.AllX;
+      if Rec^.Tip=ztSignal then Rec^.dX:=TableVibration.dX/1000
+                          else Rec^.dX:=TableVibration.dX;
 
-      Rec.Option:=Rec.Option or opSynhro;
+      Rec^.X0:=0;
+      Rec^.XN:=Rec^.AllX*Rec^.dX-Rec^.dX;
 
-      Rec.Ampl:=0;
-      Rec.Faza:=0;
+      Rec^.Option:=Rec^.Option or opSynhro;
+
+      if Rec^.EdIzm=eiVelocity then begin
+        Rec^.SKZ:=TableVibration.SKZ;
+      end;
+
+      Rec^.Ampl:=0;
+      Rec^.Faza:=0;
 
       AllocRec(Rec);
-      Rec.Ampl:=1e-3;
+      Rec^.Ampl:=1e-3;
 
       if (TableVibration.ScaleA=0) then
          TableVibration.ScaleA:=1.0;
-      for k:=1 to Rec.AllX do  begin
-           Rec.Vals^[k]:=buf^[k]*TableVibration.ScaleA;
-           if abs(Rec.Vals^[k])>Rec.Ampl then Rec.Ampl:=abs(Rec.Vals^[k]);
+      for k:=1 to Rec^.AllX do  begin
+           Rec^.Vals^[k]:=buf^[k]*TableVibration.ScaleA;
+           if abs(Rec^.Vals^[k])>Rec^.Ampl then Rec^.Ampl:=abs(Rec^.Vals^[k]);
       end;
       FreeMem(buf);
     end;
@@ -194,6 +194,10 @@ end;
 
 
 
+var
+   buf2,buf3 : array[1..16*1024] of smallint;
+
+
 
 function ImportKorsarM(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
@@ -202,10 +206,8 @@ var
   Hdr : THdr;
   Table : THdrTable;
   TableVibration,TableVibration2,TableVibration3 : TTableVibration;
-  ZamerData : TZamerData;
-
-  //buf,
-  buf2,buf3 : array[1..16*1024] of smallint;
+  // Не используется  ZamerData_Korsar : TZamerData_Korsar;
+  // Не используется  ZamerData_Diana2 : TZamerData_Diana2;
 
   buf : PArrBuf;
 
@@ -214,20 +216,21 @@ var
   Hour, Min, Sec, MSec: Word;
 
   flag: boolean;
-  f: THandle;
+  f: SysUtils.THandle;
 
 begin
   result:=0;
   if not Assigned(SrcList) then Exit;
 
   f:=FileOpen(FileName,fmOpenRead);
-  if f=THandle(-1) then
+  if f=SysUtils.THandle(-1) then
 	Exit;
 
   FileRead(f,Hdr,SizeOf(Hdr));
   flag:=CheckCRC(Hdr,SizeOf(Hdr),Hdr.CRC);
 
-  if Hdr.Table=0 then
+  if (flag = false) or
+     (Hdr.Table = 0) then
   begin
     FileClose(f);
     DeleteFile(FileName);
@@ -240,18 +243,27 @@ begin
     FileSeek(f,next,0);
     FileRead(f,Table,SizeOf(Table));
     flag:=CheckCRC(Table,SizeOf(Table),Table.CRC);
+    if (flag = False) then
+       break;
+
     next:=Table.Next;
-    if Table.Types=htDataCommon then
-    begin
+    if Table.Types=htDataCommon then begin
+      // Не используется
+(*
       FileSeek(f,Table.Offset,0);
-      FileRead(f,ZamerData,sizeof(ZamerData));
-      flag:=CheckCRC(ZamerData,SizeOf(ZamerData),ZamerData.CRC);
+      FileRead(f,ZamerData_Korsar,sizeof(TZamerData_Korsar));
+      flag:=CheckCRC(ZamerData_Korsar,SizeOf(TZamerData_Korsar),ZamerData_Korsar.CRC);
+      if (flag = False) then
+         break;
+*)
     end else
     if Table.Types=htDataVibration then
     begin
       FileSeek(f,Table.Offset,0);
       FileRead(f,TableVibration,sizeof(TableVibration));
       flag:=CheckCRC(TableVibration,SizeOf(TableVibration),TableVibration.CRC);
+      if (flag = False) then
+         break;
 
       FileSeek(f,TableVibration.OffT,0);
 
@@ -259,56 +271,57 @@ begin
 
       FileRead(f,buf^,TableVibration.LenT);
       CreateRec(Rec);
-      Rec.Tip:=TableVibration.Tip;
+      Rec^.Tip:=TableVibration.Tip;
 
       case TableVibration.EdIzm of
-        4: begin Rec.EdIzm :=eiAcceleration; end;// Ускорение, м/с2
-        2: begin Rec.EdIzm :=eiVelocity;     end;// Скорость, мм/с
-        1: begin Rec.EdIzm :=eiDisplacement; end;// Перемещение, мкм
-       16: begin Rec.EdIzm :=eiVolt; Rec.IsStamper:=True;  end;// Вольты, В
-       32: begin Rec.EdIzm :=eiAmper; end;// Амперы, А
-       1024: begin Rec.EdIzm :=eiForce; end;// ньютоны
+        4: begin Rec^.EdIzm :=eiAcceleration; end;// Ускорение, м/с2
+        2: begin Rec^.EdIzm :=eiVelocity;     end;// Скорость, мм/с
+        1: begin Rec^.EdIzm :=eiDisplacement; end;// Перемещение, мкм
+       16: begin Rec^.EdIzm :=eiVolt; Rec^.IsStamper:=True;  end;// Вольты, В
+       32: begin Rec^.EdIzm :=eiAmper; end;// Амперы, А
+       1024: begin Rec^.EdIzm :=eiForce; end;// ньютоны
       end;
 
       DT:=UnpackDateTimeToDT(Hdr.DateTime);
       DecodeDate(DT,Year, Month, Day);
       DecodeTime(DT,Hour, Min, Sec, MSec);
 
-      Rec.ZDate[0]:=Day;
-      Rec.ZDate[1]:=Month;
-      Rec.ZDate[2]:=(Year mod 100)+2000;
-      Rec.ZTime[0]:=Hour;
-      Rec.ZTime[1]:=Min;
-      Rec.ZTime[2]:=Sec;
-      Rec.Option:=0;
+      Rec^.DT:= EncodeDate((Year mod 100)+2000, Month, Day) +
+                EncodeTime(Hour, Min, Sec, 0);
 
-      Rec.AllX:=TableVibration.AllX;
-      if Rec.Tip=ztSignal then Rec.dX:=TableVibration.dX/1000
-                          else Rec.dX:=TableVibration.dX;
+      Rec^.Option:=0;
 
-      Rec.X0:=0;
-      Rec.XN:=Rec.AllX*Rec.dX-Rec.dX;
+      Rec^.AllX:=TableVibration.AllX;
+      if Rec^.Tip=ztSignal then Rec^.dX:=TableVibration.dX/1000
+                          else Rec^.dX:=TableVibration.dX;
 
-      Rec.Option:=Rec.Option or opSynhro;
+      Rec^.X0:=0;
+      Rec^.XN:=Rec^.AllX*Rec^.dX-Rec^.dX;
 
-      Rec.Ampl:=0;
-      Rec.Faza:=0;
+      Rec^.Option:=Rec^.Option or opSynhro;
+
+      if Rec^.EdIzm=eiVelocity then begin
+        Rec^.SKZ:=TableVibration.SKZ;
+      end;
+
+      Rec^.Ampl:=0;
+      Rec^.Faza:=0;
 
       AllocRec(Rec);
-      Rec.Ampl:=1e-3;
+      Rec^.Ampl:=1e-3;
 
       if (TableVibration.ScaleA=0) then
          TableVibration.ScaleA:=1.0;
-      for k:=1 to Rec.AllX do begin
-           Rec.Vals^[k]:=buf^[k]*TableVibration.ScaleA;
-           if abs(Rec.Vals^[k])>Rec.Ampl then Rec.Ampl:=abs(Rec.Vals^[k]);
+      for k:=1 to Rec^.AllX do begin
+           Rec^.Vals^[k]:=buf^[k]*TableVibration.ScaleA;
+           if abs(Rec^.Vals^[k])>Rec^.Ampl then Rec^.Ampl:=abs(Rec^.Vals^[k]);
       end;
 
 {$IFDEF NeedImport}
-      if (Rec.IsStamper) then SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' '+LinkProtokolMarker+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']',TObject(rec))
+      if (Rec^.IsStamper) then SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' '+LinkProtokolMarker+' ['+GetShortNameByTip(Rec^.Tip)+', '+GetNameByEdIzm(Rec^.EdIzm)+']',TObject(rec))
         else SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+
              (DelphinStr18)+' '+IntToStr(TableVibration.ch1)+
-             ' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']',TObject(Rec));
+             ' ['+GetShortNameByTip(Rec^.Tip)+', '+GetNameByEdIzm(Rec^.EdIzm)+']',TObject(Rec));
 
 {$ELSE}
           if (Rec^.IsStamper) then SrcList.Items.AddObject(Format(strKorsarT,[Hdr.Num,TimeToStr(DT),DateToStr(DT)]),TObject(Rec))
@@ -334,37 +347,34 @@ begin
       DT:=UnpackDateTimeToDT(Hdr.DateTime);
       DecodeDate(DT,Year, Month, Day);
       DecodeTime(DT,Hour, Min, Sec, MSec);
-      Rec.ZDate[0]:=Day;
-      Rec.ZDate[1]:=Month;
-      Rec.ZDate[2]:=(Year mod 100)+2000;
-      Rec.ZTime[0]:=Hour;
-      Rec.ZTime[1]:=Min;
-      Rec.ZTime[2]:=Sec;
-      Rec.X0:=0;
-      Rec.Option:=0;
-      Rec.Option:=Rec.Option or opSynhro;
-      Rec.Ampl:=0;
-      Rec.Faza:=0;
-      Rec.Tip:=ztSignal;
+      Rec^.DT:= EncodeDate((Year mod 100)+2000, Month, Day) +
+                EncodeTime(Hour, Min, Sec, 0);
+
+      Rec^.X0:=0;
+      Rec^.Option:=0;
+      Rec^.Option:=Rec^.Option or opSynhro;
+      Rec^.Ampl:=0;
+      Rec^.Faza:=0;
+      Rec^.Tip:=ztSignal;
       case TableVibration.EdIzm of
-          4: begin Rec.EdIzm :=eiAcceleration; end;// Ускорение, м/с2
-          2: begin Rec.EdIzm :=eiVelocity;     end;// Скорость, мм/с
-          1: begin Rec.EdIzm :=eiDisplacement; end;// Перемещение, мкм
-         16: begin Rec.EdIzm :=eiVolt; Rec.IsStamper:=True;  end;// Вольты, В
-         32: begin Rec.EdIzm :=eiAmper; end;// Амперы, В
-        512: begin Rec.EdIzm :=eiVT; end;// ватты
+          4: begin Rec^.EdIzm :=eiAcceleration; end;// Ускорение, м/с2
+          2: begin Rec^.EdIzm :=eiVelocity;     end;// Скорость, мм/с
+          1: begin Rec^.EdIzm :=eiDisplacement; end;// Перемещение, мкм
+         16: begin Rec^.EdIzm :=eiVolt; Rec^.IsStamper:=True;  end;// Вольты, В
+         32: begin Rec^.EdIzm :=eiAmper; end;// Амперы, В
+        512: begin Rec^.EdIzm :=eiVT; end;// ватты
       end;
-      Rec.AllX:=TableVibration.AllX;
-      Rec.dX:=TableVibration.dX/1000;
-      Rec.XN:=Rec.AllX*Rec.dX-Rec.dX;
+      Rec^.AllX:=TableVibration.AllX;
+      Rec^.dX:=TableVibration.dX/1000;
+      Rec^.XN:=Rec^.AllX*Rec^.dX-Rec^.dX;
       AllocRec(Rec);
-      Rec.Ampl:=1e-3;
+      Rec^.Ampl:=1e-3;
 
       if (TableVibration.ScaleA=0) then
          TableVibration.ScaleA:=1.0;
-      for k:=1 to Rec.AllX do begin
-           Rec.Vals^[k]:=buf^[k]*TableVibration.ScaleA;
-           if abs(Rec.Vals^[k])>Rec.Ampl then Rec.Ampl:=abs(Rec.Vals^[k]);
+      for k:=1 to Rec^.AllX do begin
+           Rec^.Vals^[k]:=buf^[k]*TableVibration.ScaleA;
+           if abs(Rec^.Vals^[k])>Rec^.Ampl then Rec^.Ampl:=abs(Rec^.Vals^[k]);
       end;
       
       if TableVibration.Tip=512 then // если замер с МПТ
@@ -384,70 +394,66 @@ begin
         FileRead(f,TableVibration3,sizeof(TableVibration3));
         FileSeek(f,TableVibration3.OffT,0);
         FileRead(f,buf3,TableVibration3.LenT);
-        Rec.Tip:=ztSignal;
-        Rec.AllX:=TableVibration3.AllX;
-        if Rec.AllX>0 then
+        Rec^.Tip:=ztSignal;
+        Rec^.AllX:=TableVibration3.AllX;
+        if Rec^.AllX>0 then
         begin
           AllocRec(Rec);
-          for k:=1 to Rec.AllX do
+          for k:=1 to Rec^.AllX do
           begin
-            Rec.Vals^[k]:=buf3[k];
+            Rec^.Vals^[k]:=buf3[k];
           end;
         end;
-        SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']',TObject(Rec));
+        SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' ['+GetShortNameByTip(Rec^.Tip)+', '+GetNameByEdIzm(Rec^.EdIzm)+']',TObject(Rec));
 
         CreateRec(Rec);
         DT:=UnpackDateTimeToDT(Hdr.DateTime);
         DecodeDate(DT,Year, Month, Day);
         DecodeTime(DT,Hour, Min, Sec, MSec);
-        Rec.ZDate[0]:=Day;
-        Rec.ZDate[1]:=Month;
-        Rec.ZDate[2]:=(Year mod 100)+2000;
-        Rec.ZTime[0]:=Hour;
-        Rec.ZTime[1]:=Min;
-        Rec.ZTime[2]:=Sec;
+        Rec^.DT:= EncodeDate((Year mod 100)+2000, Month, Day) +
+                  EncodeTime(Hour, Min, Sec, 0);
 
-        Rec.X0:=0;
-        Rec.Option:=0;
-        Rec.Option:=Rec.Option or opSynhro;
-        Rec.Ampl:=0;
-        Rec.Faza:=0;
+        Rec^.X0:=0;
+        Rec^.Option:=0;
+        Rec^.Option:=Rec^.Option or opSynhro;
+        Rec^.Ampl:=0;
+        Rec^.Faza:=0;
         case TableVibration2.EdIzm of
-            4: begin Rec.EdIzm :=eiAcceleration; end;// Ускорение, м/с2
-            2: begin Rec.EdIzm :=eiVelocity;     end;// Скорость, мм/с
-            1: begin Rec.EdIzm :=eiDisplacement; end;// Перемещение, мкм
-           16: begin Rec.EdIzm :=eiVolt; end;// Вольты, В
-           32: begin Rec.EdIzm :=eiAmper; end;// Амперы, В
-          512: begin Rec.EdIzm :=eiVT; end;// ватты
+            4: begin Rec^.EdIzm :=eiAcceleration; end;// Ускорение, м/с2
+            2: begin Rec^.EdIzm :=eiVelocity;     end;// Скорость, мм/с
+            1: begin Rec^.EdIzm :=eiDisplacement; end;// Перемещение, мкм
+           16: begin Rec^.EdIzm :=eiVolt; end;// Вольты, В
+           32: begin Rec^.EdIzm :=eiAmper; end;// Амперы, В
+          512: begin Rec^.EdIzm :=eiVT; end;// ватты
         end;
-        Rec.AllX:=TableVibration2.AllX;
-        Rec.dX:=TableVibration2.dX/1000;
-        Rec.XN:=Rec.AllX*Rec.dX-Rec.dX;
+        Rec^.AllX:=TableVibration2.AllX;
+        Rec^.dX:=TableVibration2.dX/1000;
+        Rec^.XN:=Rec^.AllX*Rec^.dX-Rec^.dX;
         AllocRec(Rec);
-        Rec.Ampl:=1e-3;
-        for k:=1 to Rec.AllX do
+        Rec^.Ampl:=1e-3;
+        for k:=1 to Rec^.AllX do
         begin
-          Rec.Vals^[k]:=buf^[k]*TableVibration2.ScaleA;
-          if abs(Rec.Vals^[k])>Rec.Ampl then Rec.Ampl:=abs(Rec.Vals^[k]);
+          Rec^.Vals^[k]:=buf^[k]*TableVibration2.ScaleA;
+          if abs(Rec^.Vals^[k])>Rec^.Ampl then Rec^.Ampl:=abs(Rec^.Vals^[k]);
         end;
-        Rec.Tip:=ztSignal;
-        Rec.AllX:=TableVibration3.AllX;
-        if Rec.AllX>0 then begin
-          Rec.IsStamper:=True;
+        Rec^.Tip:=ztSignal;
+        Rec^.AllX:=TableVibration3.AllX;
+        if Rec^.AllX>0 then begin
+          Rec^.IsStamper:=True;
           AllocRec(Rec);
-          for k:=1 to Rec.AllX do
+          for k:=1 to Rec^.AllX do
           begin
-            Rec.Vals^[k]:=buf3[k];
+            Rec^.Vals^[k]:=buf3[k];
           end;
         end;
-        SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']',TObject(Rec));
+        SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' ['+GetShortNameByTip(Rec^.Tip)+', '+GetNameByEdIzm(Rec^.EdIzm)+']',TObject(Rec));
         break; // выходим из цикла раскладки
       end else
       if TableVibration.Tip=1024 then // если замер с ваттметрграммой
       begin
         CreateRec(Rec2);
         Rec2^:=Rec^;
-        Rec2.Tip:=ztSignal;
+        Rec2^.Tip:=ztSignal;
         //считываем данные по отметкам
         FileSeek(f,next,0);
         FileRead(f,Table,SizeOf(Table));
@@ -456,20 +462,20 @@ begin
         FileRead(f,TableVibration2,sizeof(TableVibration2));
         FileSeek(f,TableVibration2.OffT,0);
         FileRead(f,buf2,TableVibration2.LenT);
-        Rec2.IsStamper:=True;
-        Rec2.EdIzm:=eiVolt;
+        Rec2^.IsStamper:=True;
+        Rec2^.EdIzm:=eiVolt;
         if TableVibration2.AllX>0 then  begin
           AllocRec(Rec2);
           for k:=1 to TableVibration2.AllX do begin
-            Rec2.Vals^[buf2[k]]:=MaxIntStamp;
+            Rec2^.Vals^[buf2[k]]:=MaxIntStamp;
           end;
-          Rec2.Ampl:=1.0;
-          SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' ['+GetShortNameByTip(Rec2.Tip)+', '+GetNameByEdIzm(Rec2.EdIzm)+']',TObject(Rec2));
+          Rec2^.Ampl:=1.0;
+          SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' ['+GetShortNameByTip(Rec2^.Tip)+', '+GetNameByEdIzm(Rec2^.EdIzm)+']',TObject(Rec2));
         end else
           FreeRec(Rec2);
 
       end;
-      SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']',TObject(Rec));
+      SrcList.Items.AddObject((DelphinStr17)+IntToStr(Hdr.Num)+' ['+GetShortNameByTip(Rec^.Tip)+', '+GetNameByEdIzm(Rec^.EdIzm)+']',TObject(Rec));
       FreeMem(buf);
     end;
 {$ENDIF}

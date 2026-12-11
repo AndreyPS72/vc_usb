@@ -1,4 +1,3 @@
-{$R-}
 (*
 
     Файл импорта для приборов VV2
@@ -8,24 +7,25 @@ unit ImportVV2;
 
 {$MODE DelphiUnicode}{$CODEPAGE UTF8}{$H+}
 
+{$RANGECHECKS OFF}
+
 interface
 
 uses
-  LCLIntf, LCLType, StdCtrls
+    SysUtils, LCLIntf, LCLType, StdCtrls
   ;
 
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportVV2Part(f: integer; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportVV2Part(f: SysUtils.THandle; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
 
 // Для простого файла замера
 function DoImportVV2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 
 
 implementation
-uses SysUtils
-     , Math
+uses Math
      , Defs
      , ZamHdr
      , ImportDefs
@@ -51,7 +51,7 @@ var
 
 
 
-function DoImportVV2Part(f: integer; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportVV2Part(f: SysUtils.THandle; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
 var
   ch, k: integer;
   DataLen: integer;
@@ -64,21 +64,14 @@ var
 
 
 function GenerateName(Rec: PBufOneRec):UnicodeString;
-var DT: TDateTime;
 begin
 
-   try
-      DT:=EncodeDate(Rec^.ZDate[2],Rec^.ZDate[1],Rec^.ZDate[0])+EncodeTime(Rec^.ZTime[0],Rec^.ZTime[1],Rec^.ZTime[2],0);
-   except
-      DT:=Now;
-   end;
-
 {$IFDEF NeedImport}
-    if (Rec^.IsStamper) then Result:=Format((str8521),[Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)])
-                        else Result:=Format((str8520),[Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)]);
+    if (Rec^.IsStamper) then Result:=Format((str8521),[Param.Num,TimeToStr(Rec^.DT),DateToStr(Rec^.DT),GetShortNameByTip(Rec^.Tip),GetNameByEdIzm(Rec^.EdIzm)])
+                        else Result:=Format((str8520),[Param.Num,TimeToStr(Rec^.DT),DateToStr(Rec^.DT),GetShortNameByTip(Rec^.Tip),GetNameByEdIzm(Rec^.EdIzm)]);
 {$ELSE}
-    if (Rec^.IsStamper) then Result:=Format(strVV2t,[Param.Num,TimeToStr(DT),DateToStr(DT)])
-                        else Result:=Format(strVV2,[Param.Num,TimeToStr(DT),DateToStr(DT)]);
+    if (Rec^.IsStamper) then Result:=Format(strVV2t,[Param.Num,TimeToStr(Rec^.DT),DateToStr(Rec^.DT)])
+                        else Result:=Format(strVV2,[Param.Num,TimeToStr(Rec^.DT),DateToStr(Rec^.DT)]);
 {$ENDIF}
 end;
 
@@ -205,10 +198,7 @@ for Index:=0 to _VV2_MaxChannelCount-1 do begin
 
     Rec^.Option:=0;
 
-    DateTimeMulti(Res.DT, Rec^.ZDate[2], Rec^.ZDate[1], Rec^.ZDate[0], Rec^.ZTime[0], Rec^.ZTime[1], Rec^.ZTime[2]);
-
-    if Rec^.ZDate[2]<100 then
-       Rec^.ZDate[2]:=Rec^.ZDate[2]+2000;
+    Rec^.DT:=DateTimeMulti(Res.DT);
 
     if Name='' then SrcList.Items.AddObject(GenerateName(rec),TObject(rec))
                else SrcList.Items.AddObject(Name,TObject(rec));
@@ -235,7 +225,7 @@ end;
 
 function DoImportVV2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
-  f: THandle;
+  f: SysUtils.THandle;
 begin
 
   Result:=0;
@@ -246,7 +236,7 @@ try
   if not FileExistsUTF8(FileName) then Exit;
 
   f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
-  if f=THandle(-1) then
+  if f=SysUtils.THandle(-1) then
     Exit;
 
   Result:=DoImportVV2Part(F, 0, 0, '', SrcList);

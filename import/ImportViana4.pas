@@ -11,13 +11,12 @@ unit ImportViana4;
 interface
 
 uses
-    LCLIntf, LCLType, StdCtrls
-    , SysUtils
+    SysUtils, LCLIntf, LCLType, StdCtrls
     ;
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana4Part(f: THandle; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana4Part(f: SysUtils.THandle; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
 
 // Для простого файла замера
 function DoImportViana4(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
@@ -54,7 +53,7 @@ var Export_Table_PhaseShift: T_Table_PhaseShift;
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana4Part(f: THandle; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana4Part(f: SysUtils.THandle; Offset, Len : longword; const Name: UnicodeString; SrcList: TListBox):integer;
 
 var
   status: T_DC_Status ;
@@ -89,20 +88,13 @@ label lExit;
 
 
 function GenerateName(Rec: PBufOneRec):UnicodeString;
-var DT: TDateTime;
 begin
 {$IFDEF NeedImport}
-if (Rec^.IsStamper) then Result:=(DelphinStr17)+' '+IntToStr(vMSP.Number)+' '+LinkProtokolMarker+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']'
-   else Result:=(DelphinStr17)+' '+IntToStr(vMSP.Number)+' #'+IntToStr(ch+1)+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']';
+if (Rec^.IsStamper) then Result:=(DelphinStr17)+' '+IntToStr(vMSP.Number)+' '+LinkProtokolMarker+' ['+GetShortNameByTip(Rec^.Tip)+', '+GetNameByEdIzm(Rec^.EdIzm)+']'
+   else Result:=(DelphinStr17)+' '+IntToStr(vMSP.Number)+' #'+IntToStr(ch+1)+' ['+GetShortNameByTip(Rec^.Tip)+', '+GetNameByEdIzm(Rec^.EdIzm)+']';
 {$ELSE}
-  try
-     DT:=EncodeDate(Rec^.ZDate[2],Rec^.ZDate[1],Rec^.ZDate[0])+EncodeTime(Rec^.ZTime[0],Rec^.ZTime[1],Rec^.ZTime[2],0);
-  except
-     DT:=Now;
-  end;
-
-    if (Rec^.IsStamper) then Result:=Format(StrViana4t,[vMSP.Number,TimeToStr(DT),DateToStr(DT)])
-                        else Result:=Format(StrViana4,[ch+1, vMSP.Number, TimeToStr(DT),DateToStr(DT)]);
+    if (Rec^.IsStamper) then Result:=Format(StrViana4t,[vMSP.Number,TimeToStr(Rec^.DT),DateToStr(Rec^.DT)])
+                        else Result:=Format(StrViana4,[ch+1, vMSP.Number, TimeToStr(Rec^.DT),DateToStr(Rec^.DT)]);
 {$ENDIF}
 end;
 
@@ -269,12 +261,9 @@ try
              Rec^.XN	:=(Rec^.AllX-1)*Rec^.dX;
           end;
 
-          Rec^.ZDate[0]:=Date.Day;
-          Rec^.ZDate[1]:=Date.Month;
-          Rec^.ZDate[2]:=(Date.Year mod 100)+2000;
-          Rec^.ZTime[0]:=Time.Hour;
-          Rec^.ZTime[1]:=Time.Minute;
-          Rec^.ZTime[2]:=Time.Second;
+          Rec^.DT:= EncodeDate((Date.Year mod 100)+2000, Date.Month, Date.Day) +
+                    EncodeTime(Time.Hour, Time.Minute, Time.Second, 0);
+
 		  if MarkerExists then 	Rec^.Option:=opSynhro
           else 					Rec^.Option:=0;
 
@@ -445,7 +434,7 @@ end;
 // Для простого файла замера
 function DoImportViana4(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
-  f: THandle;
+  f: SysUtils.THandle;
 begin
 
   Result:=0;
@@ -456,7 +445,7 @@ try
   if not FileExistsUTF8(FileName) then Exit;
 
   f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
-  if f=THandle(-1) then
+  if f=SysUtils.THandle(-1) then
     Exit;
 
   Result:=DoImportViana4Part(F, 0, 0, '', SrcList);

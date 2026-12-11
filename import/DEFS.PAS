@@ -30,6 +30,7 @@ const BaseDir    = 'base';
       NameExt_v1   = '.nam';
 {$IFDEF NeedImport}
       RouteFirstSymbol_v1   = 'r';
+      RouteFirstSymbolUpper_v1   = 'R';
 {$ENDIF}
 {$IFDEF Diana}
       RaschetFileName_v1='raschet'; // Diana

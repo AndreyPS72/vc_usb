@@ -6,6 +6,7 @@ unit LinkDefs;
 {$MODE DelphiUnicode}{$CODEPAGE UTF8}{$H+}
 
 interface
+uses SysUtils;
 
 var
 
@@ -13,7 +14,7 @@ var
   FlashEnabled     : boolean   = false; //флаг, разрешаюший меню програмирования flash прибора
   ClearDataEnabled : boolean   = false;
 
-  hFileSave        : THandle   = 0;
+  hFileSave        : SysUtils.THandle   = 0;
   Eeprom           : array[1..4096] of byte;  //буфер под eeprom
   EepromOffset     : integer;                 //вспомогательная переменная для считывания eeprom
 

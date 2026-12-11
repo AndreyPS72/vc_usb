@@ -238,11 +238,13 @@ resourcestring
     StrViana4                  ='Канал %1.1d  №%3.3d в %s от %s';
     strVV2t                    ='Отметчик №%3.3d в %s от %s';
     strVV2                     ='Замер    №%3.3d';
-    strViana2t                 ='Отметчик №%3.3d в %s от %s';
-    strViana2                  ='Канал %1.1d  №%3.3d в %s от %s';
+    strViana2t                 ='Отметчик №%3.3d в %s от %s [%s, %s]';
+    strViana2                  ='Канал %1.1d  №%3.3d в %s от %s [%s, %s]';
     strDPK                     ='Замер №%3.3d в %s от %s';
     strKorsarT                 ='Отметчик №%3.3d в %s от %s';
     strKorsar                  ='Канал %1.1d  №%3.3d в %s от %s';
+    StrUFF54t                  ='Отметчик в %s от %s [%s, %s]';
+    StrUFF54                   ='%s в %s от %s [%s, %s]';
 
 
 

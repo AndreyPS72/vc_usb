@@ -37,8 +37,9 @@ Type PBufOneRec =^TBufOneRec;
        XN                    // Значение последнего отсчёта = X0 + dX * (AllX - 1)
            : double;
 
-       ZDate,                        // Дата DD,MM,YYYY
-       ZTime : array [0..2] of word; // Время HH,MM,SS
+//       ZDate,                        // Дата DD,MM,YYYY
+//       ZTime : array [0..2] of word; // Время HH,MM,SS
+       DT: TDateTime;
 
        IsStamper: boolean;           // True - это канал отметчика
        Len: integer;                 // Длина массива данных в байтах
@@ -91,7 +92,7 @@ procedure AddLocalTag(Rec: PBufOneRec; aTag : TTagNum; aBuf: pointer; aLen : Lon
 function  GetLocalTag(Rec: PBufOneRec; aTag : TTagNum; var aLen : Longword): Pointer;
 
 
-procedure SetDateRec(Rec: PBufOneRec; DT: TDateTime);
+procedure SetDateRec(Rec: PBufOneRec; aDT: TDateTime);
 // <0	Rec1^.DT < Rec2^.DT
 // =0	Rec1^.DT = Rec2^.DT
 // >0	Rec1^.DT > Rec2^.DT
@@ -114,6 +115,7 @@ procedure DestroyRec(Rec: PBufOneRec);
 begin
 FreeRec(Rec);
 Dispose(Rec);
+Rec:=nil;
 end;
 
 
@@ -193,11 +195,9 @@ end;
 end;
 
 
-procedure SetDateRec(Rec: PBufOneRec; DT: TDateTime);
-var MSec: word;
+procedure SetDateRec(Rec: PBufOneRec; aDT: TDateTime);
 begin
-DecodeDate(DT,Rec.ZDate[2],Rec.ZDate[1],Rec.ZDate[0]);
-DecodeTime(DT,Rec.ZTime[0],Rec.ZTime[1],Rec.ZTime[2], MSec);
+Rec^.DT:=aDT
 end;
 
 
@@ -210,11 +210,11 @@ var DT1, DT2: TDateTime;
 begin
 if Rec1=nil then DT1:=0
     else begin
-        DT1:=EncodeDate(Rec1^.ZDate[2],Rec1^.ZDate[1],Rec1^.ZDate[0]) + EncodeTime(Rec1^.ZTime[0],Rec1^.ZTime[1],Rec1^.ZTime[2], 0);
+        DT1:=Rec1^.DT;
     end;
 if Rec2=nil then DT2:=0
     else begin
-        DT2:=EncodeDate(Rec2^.ZDate[2],Rec2^.ZDate[1],Rec2^.ZDate[0]) + EncodeTime(Rec2^.ZTime[0],Rec2^.ZTime[1],Rec2^.ZTime[2], 0);
+        DT2:=Rec2^.DT;
     end;
 if DT1<DT2 then Result:=-1
 else if DT1>DT2 then Result:=1

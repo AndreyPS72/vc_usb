@@ -11,14 +11,13 @@ unit ImportViana1;
 interface
 
 uses
-  LCLIntf, LCLType, StdCtrls
-  , SysUtils
+    SysUtils, LCLIntf, LCLType, StdCtrls
   ;
 
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana1Part(f: THandle; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana1Part(f: SysUtils.THandle; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
 
 // Для простого файла замера
 function DoImportViana1(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
@@ -51,7 +50,7 @@ var vMSP: TMeasSigParams; // Структура большая, в стек не
 
 // Для маршрутов: f - открытый файл; Offset - смещение в нем; Len - пока не используется;
 // Если Name пустое, то оно собирается из даты
-function DoImportViana1Part(f: THandle; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
+function DoImportViana1Part(f: SysUtils.THandle; Offset, Len : longword; Name: UnicodeString; SrcList: TListBox):integer;
 
 var
   status: T_DC_Status ;
@@ -76,21 +75,14 @@ label lExit;
 
 
 function GenerateName(Rec: PBufOneRec):UnicodeString;
-var DT: TDateTime;
 begin
 
 {$IFDEF NeedImport}
-if (Rec^.IsStamper) then Result:=(DelphinStr17)+IntToStr(vMSP.Number)+' '+LinkProtokolMarker+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']'
-   else Result:=(DelphinStr17)+' '+IntToStr(vMSP.Number)+' ['+GetShortNameByTip(Rec.Tip)+', '+GetNameByEdIzm(Rec.EdIzm)+']';
+if (Rec^.IsStamper) then Result:=(DelphinStr17)+IntToStr(vMSP.Number)+' '+LinkProtokolMarker+' ['+GetShortNameByTip(Rec^.Tip)+', '+GetNameByEdIzm(Rec^.EdIzm)+']'
+   else Result:=(DelphinStr17)+' '+IntToStr(vMSP.Number)+' ['+GetShortNameByTip(Rec^.Tip)+', '+GetNameByEdIzm(Rec^.EdIzm)+']';
 {$ELSE}
-  try
-     DT:=EncodeDate(Rec^.ZDate[2],Rec^.ZDate[1],Rec^.ZDate[0])+EncodeTime(Rec^.ZTime[0],Rec^.ZTime[1],Rec^.ZTime[2],0);
-  except
-     DT:=Now;
-  end;
-
-    if (Rec^.IsStamper) then Result:=Format(StrViana1t,[vMSP.Number,TimeToStr(DT),DateToStr(DT)])
-                        else Result:=Format(StrViana1,[vMSP.Number,TimeToStr(DT),DateToStr(DT)]);
+    if (Rec^.IsStamper) then Result:=Format(StrViana1t,[vMSP.Number,TimeToStr(Rec^.DT),DateToStr(Rec^.DT)])
+                        else Result:=Format(StrViana1,[vMSP.Number,TimeToStr(Rec^.DT),DateToStr(Rec^.DT)]);
 {$ENDIF}
 
 end;
@@ -98,16 +90,6 @@ end;
 begin
   result:=0;
   if not Assigned(SrcList) then Exit;
-
-
-Assert(sizeof(T_DBoxType)=4);
-Assert(sizeof(TFlowMode)=1);
-Assert(sizeof(T_VarType)=1);
-Assert(sizeof(TVibChnl)=4);
-Assert(sizeof(TStatSigParams)=128);
-Assert(sizeof(TFlow_Buf)=48);
-Assert(sizeof(TMeasSigParams)=512);
-
 
 
 //      FlushFileBuffers(F);
@@ -251,6 +233,7 @@ try
           vMSP.Meas_Buf[ch].pSPoint     :=pWord(vMSP.Meas_Buf[ch].Sa);
 *)
 
+
           if IsNan(vMSP.StcPrms.Koef[ch]) then
              vMSP.StcPrms.Koef[ch]:=1.0; // костыль для внутр датчика
 
@@ -292,12 +275,9 @@ try
           if MarkerExists then Rec^.Option:=opSynhro
             else Rec^.Option:=0;
 
-          Rec^.ZDate[0]:=Date.Day;
-          Rec^.ZDate[1]:=Date.Month;
-          Rec^.ZDate[2]:=(Date.Year mod 100)+2000;
-          Rec^.ZTime[0]:=Time.Hour;
-          Rec^.ZTime[1]:=Time.Minute;
-          Rec^.ZTime[2]:=Time.Second;
+
+          Rec^.DT:= EncodeDate((Date.Year mod 100)+2000, Date.Month, Date.Day) +
+                    EncodeTime(Time.Hour, Time.Minute, Time.Second, 0);
 
           if Name='' then SrcList.Items.AddObject(GenerateName(rec),TObject(rec))
                      else SrcList.Items.AddObject(Name,TObject(rec));
@@ -333,7 +313,7 @@ end;
 // Для простого файла замера
 function DoImportViana1(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
-  f: THandle;
+  f: SysUtils.THandle;
 begin
 
   Result:=0;
@@ -349,7 +329,7 @@ try
   end;
 
   f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
-  if f=THandle(-1) then begin
+  if f=SysUtils.THandle(-1) then begin
     Exit;
   end;
 
@@ -366,7 +346,14 @@ end;
 
 
 
-
+initialization
+Assert(sizeof(T_DBoxType)=4);
+Assert(sizeof(TFlowMode)=1);
+Assert(sizeof(T_VarType)=1);
+Assert(sizeof(TVibChnl)=4);
+Assert(sizeof(TStatSigParams)=128);
+Assert(sizeof(TFlow_Buf)=48);
+Assert(sizeof(TMeasSigParams)=512);
 end.
 
 

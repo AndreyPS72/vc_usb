@@ -40,7 +40,8 @@ function GetIDFromList(const Lst: PLinkListRec): TID;
 function StrInt2(const Num:integer; Col:byte ):UnicodeString;
 
 
-procedure DateTimeMulti(DT:_TDateTime; var year:word; var month:word; var day:word; var hour:word; var min:word; var sec:word);
+procedure DateTimeMulti(DT:_TDateTime; var year:word; var month:word; var day:word; var hour:word; var min:word; var sec:word); overload;
+function DateTimeMulti(DT:_TDateTime): TDateTime; overload;
 
 procedure TranslateDateTime(DT: TDateTime;var Date:TZamDate;var Time:TZamTime);
 
@@ -490,6 +491,12 @@ DecodeDate(Date,Year,Month,Day);
 end;
 
 
+function DateTimeMulti(DT:_TDateTime): TDateTime;
+var year, month, day, hour, min, sec:word;
+begin
+DateTimeMulti(DT, year, month, day, hour, min, sec);
+Result:=EncodeDate(year, month, day)+EncodeTime(hour, min, sec, 0);
+end;
 
 
 procedure TranslateDateTime(DT: TDateTime; var Date:ZamHdr.TZamDate; var Time:ZamHdr.TZamTime);
@@ -501,7 +508,7 @@ try
    Date[2]:=Month;
    Date[3]:=Day;
 except
-   Date[1]:=1980;
+   Date[1]:=2000;
    Date[2]:=1;
    Date[3]:=1;
 end;

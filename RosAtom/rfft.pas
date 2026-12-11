@@ -94,7 +94,7 @@ begin
   end;
   DoFFT(re, @im, count);
 
-  scale:=2.0/double(count);
+  scale:=2.0/count;
   for i:=0 to count div 2 do begin
       re^[i]:= sqrt(sqr(re^[i])+sqr(im[i]))*scale;
   end;
@@ -117,7 +117,7 @@ begin
   end;
   DoFFT(re, @im, count);
 
-  scale:=2.0/double(count)*1.8556668;
+  scale:=2.0/count*1.8556668;
   for i:=0 to count div 2 do begin
       re^[i]:= sqrt(sqr(re^[i])+sqr(im[i]))*scale;
   end;

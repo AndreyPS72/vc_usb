@@ -1,6 +1,8 @@
 unit Strconst;
 
-{$MODE DelphiUnicode}{$CODEPAGE UTF8}{$H+}
+{$MODE DelphiUnicode}
+{$CODEPAGE UTF8}
+{$H+}
 
 
 interface

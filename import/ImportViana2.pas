@@ -11,7 +11,7 @@ unit ImportViana2;
 interface
 
 uses
-  LCLIntf, LCLType, StdCtrls
+    SysUtils, LCLIntf, LCLType, StdCtrls
   ;
 
 
@@ -24,8 +24,7 @@ function DoImportViana2(FileName: UnicodeString; aDevice: Longint; SrcList: TLis
 
 
 implementation
-uses SysUtils
-     , Math
+uses Math
      , Defs
      , ZamHdr
      , ImportDefs
@@ -63,21 +62,14 @@ var
 
 
 function GenerateName(Rec: PBufOneRec; Ch: longword):UnicodeString;
-var DT: TDateTime;
 begin
 
-   try
-      DT:=EncodeDate(Rec^.ZDate[2],Rec^.ZDate[1],Rec^.ZDate[0])+EncodeTime(Rec^.ZTime[0],Rec^.ZTime[1],Rec^.ZTime[2],0);
-   except
-      DT:=Now;
-   end;
-
 {$IFDEF NeedImport}
-    if (Rec^.IsStamper) then Result:=Format(strViana2t,[Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)])
-                        else Result:=Format(strViana2,[Ch+1,Param.Num,TimeToStr(DT),DateToStr(DT),GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)]);
+    if (Rec^.IsStamper) then Result:=Format(strViana2t,[Param.Num,TimeToStr(Rec^.DT),DateToStr(Rec^.DT),GetShortNameByTip(Rec^.Tip),GetNameByEdIzm(Rec^.EdIzm)])
+                        else Result:=Format(strViana2,[Ch+1,Param.Num,TimeToStr(Rec^.DT),DateToStr(Rec^.DT),GetShortNameByTip(Rec^.Tip),GetNameByEdIzm(Rec^.EdIzm)]);
 {$ELSE}
-    if (Rec^.IsStamper) then Result:=Format(strViana2t,[Param.Num,TimeToStr(DT),DateToStr(DT)])
-                        else Result:=Format(strViana2,[Ch+1,Param.Num,TimeToStr(DT),DateToStr(DT)]);
+    if (Rec^.IsStamper) then Result:=Format(strViana2t,[Param.Num,TimeToStr(Rec^.DT),DateToStr(Rec^.DT)])
+                        else Result:=Format(strViana2,[Ch+1,Param.Num,TimeToStr(Rec^.DT),DateToStr(Rec^.DT)]);
 {$ENDIF}
 end;
 
@@ -171,6 +163,11 @@ for Index:=0 to _Viana2_CHANNEL_COUNT-1 do begin
     Rec^.XN:= Rec^.X0 + (Rec^.AllX-1)*Rec^.dX;
     Rec^.Ampl:=0;
 
+    if Rec^.EdIzm=eiVelocity then begin
+        Rec^.SKZ:=MeasHdr.CH[Index].ValueAvg[_Viana2_svRMS_Wnd];
+      end;
+
+
     AllocRec(Rec);
 
     if (MeasHdr.CH[Index].Table[typ].DataFormat and _Viana2_dfCOMLEX_VALUE) <> 0 then begin
@@ -192,10 +189,7 @@ for Index:=0 to _Viana2_CHANNEL_COUNT-1 do begin
 
     Rec^.Option:=0;
 
-    DateTimeMulti(MeasHdr.DT, Rec^.ZDate[2], Rec^.ZDate[1], Rec^.ZDate[0], Rec^.ZTime[0], Rec^.ZTime[1], Rec^.ZTime[2]);
-
-    if Rec^.ZDate[2]<100 then
-       Rec^.ZDate[2]:=Rec^.ZDate[2]+2000;
+    Rec^.DT:=DateTimeMulti(MeasHdr.DT);
 
     if Name='' then SrcList.Items.AddObject(GenerateName(rec, Index),TObject(rec))
                else SrcList.Items.AddObject(Name,TObject(rec));
@@ -222,7 +216,7 @@ end;
 
 function DoImportViana2(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
-  f: THandle;
+  f: SysUtils.THandle;
 begin
 
   Result:=0;
@@ -233,7 +227,7 @@ try
   if not FileExistsUTF8(FileName) then Exit;
 
   f:=FileOpen(FileName, fmOpenRead or fmShareDenyWrite);
-  if f=THandle(-1) then
+  if f=SysUtils.THandle(-1) then
     Exit;
 
   Result:=DoImportViana2Part(F, 0, 0, '', SrcList);

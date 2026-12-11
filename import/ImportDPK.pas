@@ -5,7 +5,7 @@ unit ImportDPK;
 interface
 
 uses
-    LCLIntf, LCLType, StdCtrls
+    SysUtils, LCLIntf, LCLType, StdCtrls
     ;
 
 
@@ -16,8 +16,7 @@ function DoImportDPK(FileName: UnicodeString; aDevice: Longint; SrcList: TListBo
 
 
 implementation
-uses SysUtils
-     , Math
+uses Math
      , Defs
      , ZamHdr
      , ImportDefs
@@ -138,19 +137,12 @@ var Data : T_DPK_Data;
 
 
 function GenerateName(Rec: PBufOneRec):UnicodeString;
-var DT: TDateTime;
 begin
 
 {$IFDEF NeedImport}
-   Result:=Format(strDPK,[Hdr.Num,GetShortNameByTip(Rec.Tip),GetNameByEdIzm(Rec.EdIzm)]);
+   Result:=Format(strDPK,[Hdr.Num,GetShortNameByTip(Rec^.Tip),GetNameByEdIzm(Rec^.EdIzm)]);
 {$ELSE}
-  try
-     DT:=EncodeDate(Rec^.ZDate[2],Rec^.ZDate[1],Rec^.ZDate[0])+EncodeTime(Rec^.ZTime[0],Rec^.ZTime[1],Rec^.ZTime[2],0);
-  except
-     DT:=Now;
-  end;
-
-  Result:=Format(strDPK,[Hdr.Num,TimeToStr(DT),DateToStr(DT)]);
+  Result:=Format(strDPK,[Hdr.Num,TimeToStr(Rec^.DT),DateToStr(Rec^.DT)]);
 {$ENDIF}
 
 
@@ -243,6 +235,13 @@ try
   end;
   Rec^.Ampl:=0;
 
+  if Rec^.EdIzm=eiVelocity then begin
+      Rec^.SKZ:=Data.RMS;
+    end;
+
+
+
+
   AllocRec(Rec);
 
   if Rec^.Tip=ztSignal then begin
@@ -278,20 +277,11 @@ try
 
     if (Data.Header.Year<2018) or
        (Data.Header.Year>2099) then begin
-        DT:=Now();
-        DecodeDate(DT, Rec^.ZDate[2], Rec^.ZDate[1], Rec^.ZDate[0]);
-        DecodeTime(DT, Rec^.ZTime[0], Rec^.ZTime[1], Rec^.ZTime[2],MSec);
+        Rec^.DT:=Now();
     end else begin
-        Rec^.ZDate[2]:=Data.Header.Year;
-        Rec^.ZDate[1]:=Data.Header.Month;
-        Rec^.ZDate[0]:=Data.Header.Day;
-        Rec^.ZTime[0]:=Data.Header.Hour;
-        Rec^.ZTime[1]:=Data.Header.Minute;
-        Rec^.ZTime[2]:=Data.Header.Second;
+        Rec^.DT:= EncodeDate((Data.Header.Year mod 100)+2000, Data.Header.Month, Data.Header.Day) +
+                  EncodeTime(Data.Header.Hour, Data.Header.Minute, Data.Header.Second, 0);
     end;
-
-    if Rec^.ZDate[2]<100 then
-       Rec^.ZDate[2]:=Rec^.ZDate[2]+2000;
 
     if Name='' then SrcList.Items.AddObject(GenerateName(rec),TObject(rec))
                else SrcList.Items.AddObject(Name,TObject(rec));
@@ -317,7 +307,7 @@ end;
 
 function DoImportDPK(FileName: UnicodeString; aDevice: Longint; SrcList: TListBox): Longint;
 var
-  f: THandle;
+  f: SysUtils.THandle;
 begin
 
   Result:=0;
@@ -328,7 +318,7 @@ try
   if not FileExistsUTF8(FileName) then Exit;
 
   f:=FileOpen(FileName,fmOpenRead or fmShareDenyWrite);
-  if f=THandle(-1) then
+  if f=SysUtils.THandle(-1) then
     Exit;
 
   Result:=DoImportDPKPart(F, 0, 0, '', SrcList);

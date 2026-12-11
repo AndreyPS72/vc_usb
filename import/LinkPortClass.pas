@@ -5,12 +5,12 @@ unit LinkPortClass;
 {$H+}
 
 {$IFNDEF Work}
-{$OPTIMIZATION OFF, NOREGVAR, NOUNCERTAIN, NOSTACKFRAME, NOPEEPHOLE, NOLOOPUNROLL, NOTAILREC, NOORDERFIELDS, NOFASTMATH, NOREMOVEEMPTYPROCS, NOCSE, NODFA} //debug Для отладки
+{$OPTIMIZATION OFF, NOREGVAR, NOUNCERTAIN, NOSTACKFRAME, NOPEEPHOLE, NOLOOPUNROLL, NOTAILREC, NOORDERFIELDS, NOFASTMATH, NOREMOVEEMPTYPROCS, NOCSE, NODFA} //debug Р”Р»СЏ РѕС‚Р»Р°РґРєРё
 {$ENDIF}
 
 
 interface
-uses LCLIntf, LCLType
+uses SysUtils, LCLIntf, LCLType
 //    , PortIO
 //    , CommInt
 //    , ScktComp
@@ -31,25 +31,25 @@ type
         constructor Create(); virtual;
         destructor Destroy; override;
 
-        function OpenPort(var aLinkParams: TLinkParameters): TLinkResult; virtual; { инициализация порта }
+        function OpenPort(var aLinkParams: TLinkParameters): TLinkResult; virtual; { РёРЅРёС†РёР°Р»РёР·Р°С†РёСЏ РїРѕСЂС‚Р° }
         procedure ClosePort(); virtual;
 
-        // Послать aSendBuf, затем принять aGetBuf
+        // РџРѕСЃР»Р°С‚СЊ aSendBuf, Р·Р°С‚РµРј РїСЂРёРЅСЏС‚СЊ aGetBuf
 		function SendGetBuffer(const aSendBuf: pointer; const aSendBufLen: LongWord;
 							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult; virtual;
 
-        // Послать aCommand, затем принять aGetBuf
+        // РџРѕСЃР»Р°С‚СЊ aCommand, Р·Р°С‚РµРј РїСЂРёРЅСЏС‚СЊ aGetBuf
 		function SendCommandGetBuffer(var aCommand: TCommand;
 							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult; virtual;
 
     private
-        // Очистить приёмный буфер
+        // РћС‡РёСЃС‚РёС‚СЊ РїСЂРёС‘РјРЅС‹Р№ Р±СѓС„РµСЂ
 		procedure FlushRX(); virtual;
-        // послать буфер
+        // РїРѕСЃР»Р°С‚СЊ Р±СѓС„РµСЂ
 		function SendBuffer(const buf: pointer; const Len: LongWord): TLinkResult; virtual;
-        // принять буфер
+        // РїСЂРёРЅСЏС‚СЊ Р±СѓС„РµСЂ
         function GetBuffer(const buf: pointer; const Len: longword): TLinkResult; virtual;
-        // Пауза между SendBuffer и GetBuffer для медленных интерфейсов
+        // РџР°СѓР·Р° РјРµР¶РґСѓ SendBuffer Рё GetBuffer РґР»СЏ РјРµРґР»РµРЅРЅС‹С… РёРЅС‚РµСЂС„РµР№СЃРѕРІ
         procedure WaitPause(); virtual;
 
         procedure SetCommand(const aCommand: longword; const aID: TID); virtual;
@@ -167,7 +167,7 @@ type
         FlashFileID: LongWord;
         Command: LongWord;
 
-		FlashFileHandle: THandle;
+		FlashFileHandle: SysUtils.THandle;
 
     private
         procedure CheckFileOpened();
@@ -194,8 +194,7 @@ end;
 
 
 implementation
-uses SysUtils
-	, Forms
+uses Forms
     , StrUtils
     , LazFileUtils
     , LinkDefs
@@ -273,7 +272,7 @@ end;
 
 
 
-// Послать aSendBuf, затем принять aGetBuf
+// РџРѕСЃР»Р°С‚СЊ aSendBuf, Р·Р°С‚РµРј РїСЂРёРЅСЏС‚СЊ aGetBuf
 function TLinkPort.SendGetBuffer(const aSendBuf: pointer; const aSendBufLen: LongWord;
 							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult;
 begin
@@ -294,7 +293,7 @@ end;
 
 
 
-// Послать aCommand, затем принять aGetBuf
+// РџРѕСЃР»Р°С‚СЊ aCommand, Р·Р°С‚РµРј РїСЂРёРЅСЏС‚СЊ aGetBuf
 function TLinkPort.SendCommandGetBuffer(var aCommand: TCommand;
 							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult;
 begin
@@ -527,9 +526,9 @@ begin
     try
         DLPortIO := TDLPrinterPortIO.Create(nil);
 
-        //установить порт
+        //СѓСЃС‚Р°РЅРѕРІРёС‚СЊ РїРѕСЂС‚
         DLPortIO.LPTNumber := aLinkParams.LptPort;
-        //считать адрес
+        //СЃС‡РёС‚Р°С‚СЊ Р°РґСЂРµСЃ
         aLinkParams.LptPortAddres := DLPortIO.LPTBasePort;
 
         if aLinkParams.LptPortAddres = 0 then begin
@@ -749,7 +748,7 @@ begin
         FillChar(buf_tmp, 64, 0);
         if VCUSBRead(@buf_tmp, 64, cbCount, DEFAULT_TIMEOUT) <> S_OK then begin
             if (ProtocolVersion = 0) then begin
-                // Может это новый прибор (>2.00) с невыровненным ответом ?
+                // РњРѕР¶РµС‚ СЌС‚Рѕ РЅРѕРІС‹Р№ РїСЂРёР±РѕСЂ (>2.00) СЃ РЅРµРІС‹СЂРѕРІРЅРµРЅРЅС‹Рј РѕС‚РІРµС‚РѕРј ?
                 if VCUSBRead(Buf, Len, cbCount, DEFAULT_TIMEOUT) <> S_OK then
                   	Exit(PortState);
             end
@@ -891,7 +890,7 @@ if aCommand.Command <> cmdTestPribor then begin
    PortState := inherited SendCommandGetBuffer(aCommand, aGetBuf, aGetBufLen);
 end else begin
 
-    ProtocolVersion := 0; // Эта команда обязательно использует Режим USB 1.1 = добить пакет до 64 байт
+    ProtocolVersion := 0; // Р­С‚Р° РєРѕРјР°РЅРґР° РѕР±СЏР·Р°С‚РµР»СЊРЅРѕ РёСЃРїРѕР»СЊР·СѓРµС‚ Р РµР¶РёРј USB 1.1 = РґРѕР±РёС‚СЊ РїР°РєРµС‚ РґРѕ 64 Р±Р°Р№С‚
     PortState := inherited SendCommandGetBuffer(aCommand, aGetBuf, szTInfoPribor);
     if PortState = LinkResultOk then
         ProtocolVersion:= PInfoPribor(aGetBuf)^.Protokol;
@@ -909,7 +908,7 @@ end;
 
 { TEthernetLinkPort }
 
-const DefaultReadTimeout = 100; // мс
+const DefaultReadTimeout = 100; // РјСЃ
 
 (*
 procedure TEthernetLinkPort.ClientSocketError(Sender: TObject; Socket: TCustomWinSocket; ErrorEvent: TErrorEvent; var ErrorCode: Integer);
@@ -1189,7 +1188,7 @@ if FlashFileHandle > 0 then
 FlashFileName := GetFlashFileName();
 
 FlashFileHandle := FileOpen(FlashFileName, fmOpenRead or fmShareDenyNone);
-if FlashFileHandle = THandle(-1) then
+if FlashFileHandle = SysUtils.THandle(-1) then
    FlashFileHandle :=0;
 
 FlashFilePos:= 0;
@@ -1238,7 +1237,7 @@ begin
 
 	PortState := LinkResultOk;
 
-    // из файла возможно только чтение
+    // РёР· С„Р°Р№Р»Р° РІРѕР·РјРѕР¶РЅРѕ С‚РѕР»СЊРєРѕ С‡С‚РµРЅРёРµ
 
 Exit(PortState);
 
@@ -1270,7 +1269,7 @@ begin
 end;
 
 
-// Послать aCommand, затем принять aGetBuf
+// РџРѕСЃР»Р°С‚СЊ aCommand, Р·Р°С‚РµРј РїСЂРёРЅСЏС‚СЊ aGetBuf
 function TFileLinkPort.SendCommandGetBuffer(var aCommand: TCommand;
 							  const aGetBuf: pointer; const aGetBufLen: LongWord): TLinkResult;
 begin

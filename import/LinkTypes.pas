@@ -760,41 +760,43 @@ Const
 (*******************************************************************************
 
 
-    Типы данных для приборов Диана-2М и Корсар 7
+    Типы данных для приборов Диана-2М и Корсар 7 и Ганимед
 
 
 *******************************************************************************)
+// В Диана-2 выравнивание этих структур на 4 байта
 
 const
 htDataCommon      = 1;
 htDataVibration   = 2;
 htDataVibrometer  = 3;
 htDataElectrical  = 4;
+htDataRoute       = 5;
 
 type
 PHdr =^THdr;
-THdr = record
+THdr = packed record
   ID  : TInt4;             //Идентификатор замера
   Num : TInt4;            //Номер замера
   DateTime : TInt4;       //Время и дата проведения замера
-  Option  : TInt4;         //Флажки замера
+  Option  : TInt4;         //Флажки замера; Диана-2: u32        Parent;         //Указатель на верхний уровень, 0 - нет верхнего уровня
   Table : TInt4;          //число таблиц данных в приборе
   Next : TInt4;           //смещение первой таблицы
   CRC : TCRC;            //CRC заголовка
-  Align : TCRC;            //CRC заголовка
+  Align : TCRC;
 end;
 
 
-THdrTable = record
+THdrTable = packed record
   Types : TWord2;           //тип данных
   Reserv : TWord2;         //не используется
   Offset : TInt4;         //смещение данных таблицы
   Next : Tint4;           //смещение следующей таблицы
   CRC : TCRC;            //CRC
-  Align : TCRC;            //CRC заголовка
+  Align : TCRC;
 end;
 
-TTableVibration = record
+TTableVibration = packed record
     Tip : TWord2;              // Тип замера ztXXXXX
     EdIzm : TWord2;            // Размерность информации eiXXXX
     AllX : TInt4;             // Число отсчетов
@@ -818,25 +820,40 @@ TTableVibration = record
     ch3 : byte;              // не используется
     Reserv : array[1..4]of TInt4;        // не используется
     CRC : TCRC;
+    Align : TCRC;
 end;
 
 //данные по грузам для балансировки (максимум 8-ми плоскостная балансировка)
-TBalansData = record
+TBalansData = packed record
     Mass : array[1..8]of single;
     Faza : array[1..8]of single;
 end;
 
-TZamerData = record
+// Не используется
+TZamerData_Korsar = packed record
     TypeReg : TWord2;      // Тип регистрации
     EdIzm : TWord2;        // основные единицы измерения (перекрывается значением из таблицы канала)
     Launch : TWord2;       // запуск регистрации (по отметчику, свободный, ...)
     Averages : TInt2;     // число усреднений
     Point : TInt4;        // основное число точек в замере (перекрывается значением из таблицы канала)
-    (*
     Freq : double;         // Частота регистрации
     FHP : double;          // фильтр высоких частот
     FLP : double;          // фильтр низких частот
-    *)
+    Option : TInt4;       // Флажки опций замера
+    Balans : TBalansData;       // Для балансировки
+    Comment : array[1..40]of byte;  // Примечание
+    Reserv : array[1..10]of TInt4;   // не используется
+    CRC : TCRC;
+    Align : TCRC;
+end;
+
+
+TZamerData_Diana2 = packed record
+    TypeReg : TWord2;      // Тип регистрации
+    EdIzm : TWord2;        // основные единицы измерения (перекрывается значением из таблицы канала)
+    Launch : TWord2;       // запуск регистрации (по отметчику, свободный, ...)
+    Averages : TInt2;     // число усреднений
+    Point : TInt4;        // основное число точек в замере (перекрывается значением из таблицы канала)
     Freq : single;         // Частота регистрации
     FHP : single;          // фильтр высоких частот
     FLP : single;          // фильтр низких частот
@@ -845,6 +862,7 @@ TZamerData = record
     Comment : array[1..40]of byte;  // Примечание
     Reserv : array[1..10]of TInt4;   // не используется
     CRC : TCRC;
+    Align : TCRC;
 end;
 
 
@@ -865,7 +883,6 @@ end;
 
 
 
-
 initialization
 Assert(sizeof(TSign) = 3);
 Assert(sizeof(TCommand) = 14);
@@ -879,6 +896,11 @@ Assert(sizeof(TFrameList202) = 512);
 //Assert(sizeof(TLinkHdr) = 45);
 Assert(sizeof(THdr) = 28);
 Assert(sizeof(THdrTable) = 16);
+Assert(sizeof(TTableVibration) = 192);
+Assert(sizeof(TBalansData) = 64);
+Assert(sizeof(TZamerData_Korsar) = 188);
+Assert(sizeof(TZamerData_Diana2) = 176);
+
 //Assert(sizeof(TVibroOnePoint) = 44);
 //Assert(sizeof(TVibroValue) = 44*42+52);
 
